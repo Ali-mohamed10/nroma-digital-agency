@@ -1,0 +1,855 @@
+---
+/**
+ * CaseStudyAdminModal.astro
+ *
+ * Dedicated modal for creating, editing, and replacing case studies / portfolio projects.
+ * Features:
+ * - Direct integration with imageOptimizer.js (auto WebP conversion & high-performance compression).
+ * - 4:5 aspect ratio preview.
+ * - Arabic & English fields: Client Name, Category, Headline, Description.
+ * - 3-Step Narrative: Problem, Solution, Result.
+ * - Dynamic Metrics Builder (e.g. 89%, 4M+, 360°).
+ * - Services Tags.
+ * - Featured on Home toggle.
+ * - Accessible keyboard navigation & backdrop dismissal.
+ */
+---
+
+<div
+  id="project-admin-modal"
+  class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 opacity-0 pointer-events-none transition-opacity duration-300"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="project-modal-title"
+>
+  <!-- Backdrop -->
+  <div
+    id="project-modal-backdrop"
+    class="absolute inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Modal Card -->
+  <div
+    class="relative w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl border border-border/80 bg-surface p-5 sm:p-8 shadow-2xl transition-all duration-300 transform scale-95"
+    id="project-modal-dialog"
+  >
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between pb-4 mb-6 border-b border-border/60">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="project-modal-title" class="text-base sm:text-lg font-bold text-foreground">
+            إضافة دراسة حالة جديدة
+          </h3>
+          <p id="project-modal-subtitle" class="text-xs text-muted">
+            إدارة وتحديث بيانات دراسات الحالة ونتائج الأعمال
+          </p>
+        </div>
+      </div>
+
+      <!-- Close Button -->
+      <button
+        type="button"
+        id="project-modal-close"
+        class="w-8 h-8 rounded-lg border border-border/60 text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer"
+        aria-label="إغلاق النافذة"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Form -->
+    <form id="project-admin-form" class="space-y-6">
+      <input type="hidden" id="project-modal-id" name="id" value="" />
+      <input type="hidden" id="project-modal-mode" value="create" />
+
+      <!-- Section 1: Basic Information -->
+      <div class="space-y-4">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
+          <span>01</span>
+          <span>البيانات الأساسية والتصنيف</span>
+        </h4>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Client / Project Name (Ar) -->
+          <div>
+            <label for="p-clientNameAr" class="block text-xs font-semibold text-foreground mb-1">
+              اسم العميل / المشروع (بالعربية) <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="p-clientNameAr"
+              name="clientNameAr"
+              required
+              placeholder="مثال: الحملات الإعلانية"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <!-- Client / Project Name (En) -->
+          <div>
+            <label for="p-clientNameEn" class="block text-xs font-semibold text-foreground mb-1">
+              اسم العميل / المشروع (بالإنجليزية) <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="p-clientNameEn"
+              name="clientNameEn"
+              required
+              dir="ltr"
+              placeholder="e.g. Paid Advertising"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-start"
+            />
+          </div>
+
+          <!-- Category (Ar) -->
+          <div>
+            <label for="p-categoryAr" class="block text-xs font-semibold text-foreground mb-1">
+              التصنيف (بالعربية) <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="p-categoryAr"
+              name="categoryAr"
+              required
+              placeholder="مثال: حملات مدفوعة ونمو مبيعات"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <!-- Category (En) -->
+          <div>
+            <label for="p-categoryEn" class="block text-xs font-semibold text-foreground mb-1">
+              التصنيف (بالإنجليزية) <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="p-categoryEn"
+              name="categoryEn"
+              required
+              dir="ltr"
+              placeholder="e.g. Performance & Paid Ads"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-start"
+            />
+          </div>
+
+          <!-- Year & Featured -->
+          <div class="flex items-center gap-4">
+            <div class="flex-1">
+              <label for="p-year" class="block text-xs font-semibold text-foreground mb-1">السنة</label>
+              <input
+                type="text"
+                id="p-year"
+                name="year"
+                value="2026"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+            </div>
+
+            <div class="flex items-center gap-2 pt-5">
+              <input
+                type="checkbox"
+                id="p-featured"
+                name="featured"
+                checked
+                class="w-4 h-4 rounded border-border text-primary accent-primary cursor-pointer"
+              />
+              <label for="p-featured" class="text-xs font-semibold text-foreground cursor-pointer select-none">
+                عرض في الرئيسية
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: Image Upload with 4:5 Preview & WebP Optimizer -->
+      <div class="space-y-4 pt-2 border-t border-border/50">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
+          <span>02</span>
+          <span>الصورة الرئيسية (نسبة 4:5 • تحويل WebP تلقائي)</span>
+        </h4>
+
+        <div>
+          <div
+            id="project-dropzone"
+            class="relative border-2 border-dashed border-border/80 hover:border-primary/60 rounded-2xl p-4 sm:p-6 text-center transition-all bg-surface/40 hover:bg-surface/80 cursor-pointer group"
+          >
+            <input
+              type="file"
+              id="project-file-input"
+              accept="image/png,image/jpeg,image/webp,image/avif"
+              class="sr-only"
+            />
+
+            <!-- Prompt -->
+            <div id="project-dropzone-prompt" class="flex flex-col items-center justify-center gap-2">
+              <div class="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <p class="text-xs font-medium text-foreground">
+                اسحب صورة المشروع وأفلتها هنا، أو <span class="text-primary underline">تصفح من جهازك</span>
+              </p>
+              <p class="text-[10px] text-muted">
+                النسبة الموصى بها 4:5 • يتم تحويل وضغط أي صورة تلقائياً إلى WebP
+              </p>
+            </div>
+
+            <!-- Preview & Optimizer Info -->
+            <div id="project-preview-container" class="hidden flex flex-col sm:flex-row items-center justify-center gap-5">
+              <!-- 4:5 Aspect Ratio Container -->
+              <div class="w-36 h-45 sm:w-44 sm:h-55 rounded-2xl overflow-hidden border-2 border-primary/40 shadow-lg bg-neutral-900 shrink-0 relative">
+                <img
+                  id="project-preview-img"
+                  src=""
+                  alt="معاينة دراسة الحالة"
+                  class="w-full h-full object-cover"
+                />
+              </div>
+
+              <!-- Optimization Stats (Hidden per admin request) -->
+              <div class="text-start space-y-2">
+                <div class="hidden">
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold border border-emerald-500/30">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span id="project-savings-badge">جاهز بصيغة WebP</span>
+                  </div>
+                  <p id="project-file-name" class="text-xs font-semibold text-foreground truncate max-w-xs"></p>
+                  <p id="project-file-meta" class="text-[11px] text-muted"></p>
+                </div>
+                <button
+                  type="button"
+                  id="project-change-image-btn"
+                  class="text-[11px] text-primary hover:underline font-semibold cursor-pointer block pt-1"
+                >
+                  استبدال الصورة الحالية
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Headline & Description -->
+      <div class="space-y-4 pt-2 border-t border-border/50">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
+          <span>03</span>
+          <span>العنوان والوصف الإعلاني</span>
+        </h4>
+
+        <div class="space-y-3">
+          <div>
+            <label for="p-headlineAr" class="block text-xs font-semibold text-foreground mb-1">
+              العنوان الرئيسي (بالعربية) <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="p-headlineAr"
+              name="headlineAr"
+              required
+              placeholder="مثال: نمو الأعمال والإيرادات عبر الحملات الإعلانية المدروسة."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <div>
+            <label for="p-headlineEn" class="block text-xs font-semibold text-foreground mb-1">
+              العنوان الرئيسي (بالإنجليزية) <span class="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="p-headlineEn"
+              name="headlineEn"
+              required
+              dir="ltr"
+              placeholder="e.g. Business & Revenue Acceleration Through Data-Driven Paid Ads."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-start"
+            />
+          </div>
+
+          <div>
+            <label for="p-descriptionAr" class="block text-xs font-semibold text-foreground mb-1">
+              الوصف المفصل (بالعربية) <span class="text-red-500">*</span>
+            </label>
+            <textarea
+              id="p-descriptionAr"
+              name="descriptionAr"
+              required
+              rows="3"
+              placeholder="اشرح باختصار كيف ساهمت استراتيجية ناروما في تحقيق الهدف..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary leading-relaxed"
+            ></textarea>
+          </div>
+
+          <div>
+            <label for="p-descriptionEn" class="block text-xs font-semibold text-foreground mb-1">
+              الوصف المفصل (بالإنجليزية) <span class="text-red-500">*</span>
+            </label>
+            <textarea
+              id="p-descriptionEn"
+              name="descriptionEn"
+              required
+              dir="ltr"
+              rows="3"
+              placeholder="Briefly describe how Nroma's strategy delivered the outcome..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary leading-relaxed text-start"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: 3-Step Narrative (Problem, Solution, Result) -->
+      <div class="space-y-4 pt-2 border-t border-border/50">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
+          <span>04</span>
+          <span>سردية دراسة الحالة (التحدي • الحل • النتيجة)</span>
+        </h4>
+
+        <!-- Problem -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-surface/50 border border-border/60">
+          <div>
+            <label for="p-problemAr" class="block text-[11px] font-semibold text-foreground mb-1">التحدي / المشكلة (عربي)</label>
+            <textarea
+              id="p-problemAr"
+              name="problemAr"
+              rows="2"
+              placeholder="مثال: ارتفاع تكلفة الإعلانات وضعف التحويل..."
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary"
+            ></textarea>
+          </div>
+          <div>
+            <label for="p-problemEn" class="block text-[11px] font-semibold text-foreground mb-1">Problem / Challenge (EN)</label>
+            <textarea
+              id="p-problemEn"
+              name="problemEn"
+              rows="2"
+              dir="ltr"
+              placeholder="e.g. Escalating customer acquisition costs..."
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary text-start"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Solution -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-surface/50 border border-border/60">
+          <div>
+            <label for="p-solutionAr" class="block text-[11px] font-semibold text-foreground mb-1">الحل الاستراتيجي (عربي)</label>
+            <textarea
+              id="p-solutionAr"
+              name="solutionAr"
+              rows="2"
+              placeholder="مثال: هيكلة استراتيجية للقمع الإعلاني مع تطوير الكريتيف..."
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary"
+            ></textarea>
+          </div>
+          <div>
+            <label for="p-solutionEn" class="block text-[11px] font-semibold text-foreground mb-1">Strategic Solution (EN)</label>
+            <textarea
+              id="p-solutionEn"
+              name="solutionEn"
+              rows="2"
+              dir="ltr"
+              placeholder="e.g. Restructuring the advertising architecture..."
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary text-start"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Result -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-2xl bg-surface/50 border border-border/60">
+          <div>
+            <label for="p-resultAr" class="block text-[11px] font-semibold text-foreground mb-1">النتيجة المحققة (عربي)</label>
+            <textarea
+              id="p-resultAr"
+              name="resultAr"
+              rows="2"
+              placeholder="مثال: تجاوز 4 مليون وصول مؤهل مع نمو مباشر في الإيرادات..."
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary"
+            ></textarea>
+          </div>
+          <div>
+            <label for="p-resultEn" class="block text-[11px] font-semibold text-foreground mb-1">Approved Result (EN)</label>
+            <textarea
+              id="p-resultEn"
+              name="resultEn"
+              rows="2"
+              dir="ltr"
+              placeholder="e.g. Surpassed 4M+ targeted reach across platforms..."
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary text-start"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 5: Dynamic Metrics Builder (Hidden per agency preference) -->
+      <div class="space-y-3 pt-2 border-t border-border/50 hidden">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
+            <span>05</span>
+            <span>مؤشرات الأرقام والأثر</span>
+          </h4>
+          <button
+            type="button"
+            id="p-add-metric-btn"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary text-primary hover:text-white border border-primary/20 hover:border-primary text-xs font-bold transition-all duration-200 shadow-sm hover:shadow-primary/25 cursor-pointer active:scale-95 select-none"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>إضافة مؤشر</span>
+          </button>
+        </div>
+
+        <div id="p-metrics-container" class="space-y-2.5">
+          <!-- Metric Rows Injected Dynamically -->
+        </div>
+      </div>
+
+      <!-- Section 6: Services Tags -->
+      <div class="space-y-4 pt-2 border-t border-border/50">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-2">
+          <span>06</span>
+          <span>الخدمات المنفذة (مفصولة بفاصلة)</span>
+        </h4>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="p-servicesAr" class="block text-[11px] font-semibold text-foreground mb-1">الخدمات بالعربية</label>
+            <input
+              type="text"
+              id="p-servicesAr"
+              name="servicesAr"
+              placeholder="مثال: إعلانات ميتا, تحسين معدلات التحويل"
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div>
+            <label for="p-servicesEn" class="block text-[11px] font-semibold text-foreground mb-1">Services in English</label>
+            <input
+              type="text"
+              id="p-servicesEn"
+              name="servicesEn"
+              dir="ltr"
+              placeholder="e.g. Meta Advertising, CRO"
+              class="w-full px-3 py-2 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary text-start"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Alert -->
+      <div
+        id="project-error-alert"
+        class="hidden p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-500 text-xs font-medium flex items-start gap-2"
+        role="alert"
+      >
+        <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span id="project-error-text">حدث خطأ أثناء حفظ البيانات.</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="pt-4 flex items-center justify-end gap-3 border-t border-border/60">
+        <button
+          type="button"
+          id="project-cancel-btn"
+          class="px-4 py-2.5 rounded-xl border border-border text-xs font-semibold text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+        >
+          إلغاء
+        </button>
+
+        <button
+          type="submit"
+          id="project-submit-btn"
+          class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs flex items-center gap-2 transition-all shadow-md hover:shadow-primary/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span id="project-submit-text">حفظ دراسة الحالة</span>
+          <svg id="project-submit-spinner" class="hidden animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // @ts-nocheck
+  import { optimizeImage, formatBytes } from '../../lib/utils/imageOptimizer.js';
+
+  (() => {
+    let optimizedBlob = null;
+    let optimizedFile = null;
+
+    function initProjectAdminModal() {
+      const modal = document.getElementById('project-admin-modal');
+      const dialog = document.getElementById('project-modal-dialog');
+      const backdrop = document.getElementById('project-modal-backdrop');
+      const closeBtn = document.getElementById('project-modal-close');
+      const cancelBtn = document.getElementById('project-cancel-btn');
+      const form = document.getElementById('project-admin-form');
+
+      const dropzone = document.getElementById('project-dropzone');
+      const fileInput = document.getElementById('project-file-input');
+      const dropzonePrompt = document.getElementById('project-dropzone-prompt');
+      const previewContainer = document.getElementById('project-preview-container');
+      const previewImg = document.getElementById('project-preview-img');
+      const fileNameEl = document.getElementById('project-file-name');
+      const fileMetaEl = document.getElementById('project-file-meta');
+      const savingsBadge = document.getElementById('project-savings-badge');
+      const changeImageBtn = document.getElementById('project-change-image-btn');
+
+      const modalTitle = document.getElementById('project-modal-title');
+      const modalIdInput = document.getElementById('project-modal-id');
+      const modalModeInput = document.getElementById('project-modal-mode');
+
+      const errorAlert = document.getElementById('project-error-alert');
+      const errorText = document.getElementById('project-error-text');
+      const submitBtn = document.getElementById('project-submit-btn');
+      const submitText = document.getElementById('project-submit-text');
+      const submitSpinner = document.getElementById('project-submit-spinner');
+
+      const metricsContainer = document.getElementById('p-metrics-container');
+      const addMetricBtn = document.getElementById('p-add-metric-btn');
+
+      if (!modal || !form) return;
+
+      // Metric Row Generator
+      function addMetricRow(val = '', ar = '', en = '') {
+        const row = document.createElement('div');
+        row.className = 'metric-row grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-surface/70 border border-border/60';
+        row.innerHTML = `
+          <div class="col-span-3">
+            <input
+              type="text"
+              placeholder="القيمة (مثال: 89%)"
+              value="${val.replace(/"/g, '&quot;')}"
+              class="metric-val w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary font-bold"
+            />
+          </div>
+          <div class="col-span-4">
+            <input
+              type="text"
+              placeholder="الوصف (عربي)"
+              value="${ar.replace(/"/g, '&quot;')}"
+              class="metric-ar w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary"
+            />
+          </div>
+          <div class="col-span-4">
+            <input
+              type="text"
+              dir="ltr"
+              placeholder="Label (EN)"
+              value="${en.replace(/"/g, '&quot;')}"
+              class="metric-en w-full px-2.5 py-1.5 rounded-lg bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary text-start"
+            />
+          </div>
+          <div class="col-span-1 text-center">
+            <button
+              type="button"
+              class="remove-metric-btn w-7 h-7 rounded-lg text-red-400 hover:bg-red-500/10 flex items-center justify-center transition-colors cursor-pointer"
+              title="حذف"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        `;
+
+        row.querySelector('.remove-metric-btn').addEventListener('click', () => {
+          row.remove();
+        });
+
+        metricsContainer.appendChild(row);
+      }
+
+      if (addMetricBtn) {
+        addMetricBtn.addEventListener('click', () => {
+          addMetricRow();
+        });
+      }
+
+      function getMetricsArray() {
+        const rows = metricsContainer.querySelectorAll('.metric-row');
+        const list = [];
+        rows.forEach((row) => {
+          const value = row.querySelector('.metric-val')?.value.trim();
+          const labelAr = row.querySelector('.metric-ar')?.value.trim();
+          const labelEn = row.querySelector('.metric-en')?.value.trim();
+          if (value || labelAr || labelEn) {
+            list.push({ value, labelAr, labelEn: labelEn || labelAr });
+          }
+        });
+        return list;
+      }
+
+      // Open Modal function
+      window.openProjectAdminModal = function (mode = 'create', projectData = null) {
+        errorAlert?.classList.add('hidden');
+        form.reset();
+        metricsContainer.innerHTML = '';
+        optimizedBlob = null;
+        optimizedFile = null;
+
+        modalModeInput.value = mode;
+
+        if (mode === 'edit' && projectData) {
+          modalTitle.textContent = 'تعديل دراسة الحالة: ' + (projectData.clientNameAr || '');
+          modalIdInput.value = projectData.id;
+
+          // Fill basic
+          document.getElementById('p-clientNameAr').value = projectData.clientNameAr || '';
+          document.getElementById('p-clientNameEn').value = projectData.clientNameEn || '';
+          document.getElementById('p-categoryAr').value = projectData.categoryAr || '';
+          document.getElementById('p-categoryEn').value = projectData.categoryEn || '';
+          document.getElementById('p-year').value = projectData.year || '2026';
+          document.getElementById('p-featured').checked = projectData.featured !== false;
+
+          // Fill headline & description
+          document.getElementById('p-headlineAr').value = projectData.headlineAr || '';
+          document.getElementById('p-headlineEn').value = projectData.headlineEn || '';
+          document.getElementById('p-descriptionAr').value = projectData.descriptionAr || '';
+          document.getElementById('p-descriptionEn').value = projectData.descriptionEn || '';
+
+          // Fill narrative
+          document.getElementById('p-problemAr').value = projectData.problemAr || '';
+          document.getElementById('p-problemEn').value = projectData.problemEn || '';
+          document.getElementById('p-solutionAr').value = projectData.solutionAr || '';
+          document.getElementById('p-solutionEn').value = projectData.solutionEn || '';
+          document.getElementById('p-resultAr').value = projectData.resultAr || '';
+          document.getElementById('p-resultEn').value = projectData.resultEn || '';
+
+          // Fill metrics
+          if (Array.isArray(projectData.metrics)) {
+            projectData.metrics.forEach((m) => addMetricRow(m.value, m.labelAr, m.labelEn));
+          }
+
+          // Fill services
+          document.getElementById('p-servicesAr').value = Array.isArray(projectData.servicesAr)
+            ? projectData.servicesAr.join(', ')
+            : projectData.servicesAr || '';
+          document.getElementById('p-servicesEn').value = Array.isArray(projectData.servicesEn)
+            ? projectData.servicesEn.join(', ')
+            : projectData.servicesEn || '';
+
+          // Show existing image preview
+          if (projectData.image) {
+            previewImg.src = projectData.image;
+            dropzonePrompt.classList.add('hidden');
+            previewContainer.classList.remove('hidden');
+            fileNameEl.textContent = 'الصورة الحالية لدراسة الحالة';
+            fileMetaEl.textContent = 'صيغة معتمدة • نسبة 4:5';
+            savingsBadge.textContent = 'الصورة المرفوعة حالياً';
+          }
+
+          submitText.textContent = 'حفظ التعديلات';
+        } else {
+          modalTitle.textContent = 'إضافة دراسة حالة جديدة';
+          modalIdInput.value = '';
+          dropzonePrompt.classList.remove('hidden');
+          previewContainer.classList.add('hidden');
+          submitText.textContent = 'نشر دراسة الحالة';
+
+          // Add 2 default empty metric rows
+          addMetricRow('', '', '');
+          addMetricRow('', '', '');
+        }
+
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        dialog.classList.remove('scale-95');
+        dialog.classList.add('scale-100');
+        document.body.style.overflow = 'hidden';
+      };
+
+      // Close Modal function
+      window.closeProjectAdminModal = function () {
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        dialog.classList.remove('scale-100');
+        dialog.classList.add('scale-95');
+        document.body.style.overflow = '';
+      };
+
+      closeBtn?.addEventListener('click', window.closeProjectAdminModal);
+      cancelBtn?.addEventListener('click', window.closeProjectAdminModal);
+      backdrop?.addEventListener('click', window.closeProjectAdminModal);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('pointer-events-none')) {
+          window.closeProjectAdminModal();
+        }
+      });
+
+      // Handle file selection and WebP optimization
+      async function handleFile(file) {
+        if (!file) return;
+
+        dropzonePrompt.classList.add('hidden');
+        previewContainer.classList.remove('hidden');
+        fileNameEl.textContent = 'جارٍ ضغط وتحويل الصورة إلى WebP...';
+        savingsBadge.textContent = 'جارٍ المعالجة...';
+
+        try {
+          // Optimize to WebP with 1000px max dimension and 0.85 quality
+          const optimized = await optimizeImage(file, {
+            maxWidth: 1000,
+            maxHeight: 1250,
+            quality: 0.85,
+            format: 'image/webp',
+          });
+
+          optimizedBlob = optimized.blob;
+          optimizedFile = optimized.file;
+
+          previewImg.src = optimized.previewUrl;
+          fileNameEl.textContent = optimized.file.name;
+          fileMetaEl.textContent = `${optimized.width}×${optimized.height}px • الحجم: ${formatBytes(optimized.optimizedSize)} (كان ${formatBytes(optimized.originalSize)})`;
+          savingsBadge.textContent = `وفرت ${optimized.savingsPercent}% من الحجم`;
+        } catch (err) {
+          console.error('Image optimization failed:', err);
+          previewImg.src = URL.createObjectURL(file);
+          fileNameEl.textContent = file.name;
+          fileMetaEl.textContent = `الحجم: ${formatBytes(file.size)}`;
+          savingsBadge.textContent = 'تم تحميل الصورة الأصلية';
+          optimizedFile = file;
+        }
+      }
+
+      dropzone?.addEventListener('click', () => fileInput?.click());
+      changeImageBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput?.click();
+      });
+
+      fileInput?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      // Drag and drop
+      ['dragenter', 'dragover'].forEach((eventName) => {
+        dropzone?.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.add('border-primary', 'bg-primary/5');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((eventName) => {
+        dropzone?.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dropzone.classList.remove('border-primary', 'bg-primary/5');
+        });
+      });
+
+      dropzone?.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleFile(file);
+      });
+
+      // Form submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorAlert?.classList.add('hidden');
+
+        const mode = modalModeInput.value;
+        const projectId = modalIdInput.value;
+
+        const formData = new FormData();
+        formData.append('clientNameAr', document.getElementById('p-clientNameAr').value.trim());
+        formData.append('clientNameEn', document.getElementById('p-clientNameEn').value.trim());
+        formData.append('categoryAr', document.getElementById('p-categoryAr').value.trim());
+        formData.append('categoryEn', document.getElementById('p-categoryEn').value.trim());
+        formData.append('year', document.getElementById('p-year').value.trim());
+        formData.append('featured', document.getElementById('p-featured').checked ? 'true' : 'false');
+
+        formData.append('headlineAr', document.getElementById('p-headlineAr').value.trim());
+        formData.append('headlineEn', document.getElementById('p-headlineEn').value.trim());
+        formData.append('descriptionAr', document.getElementById('p-descriptionAr').value.trim());
+        formData.append('descriptionEn', document.getElementById('p-descriptionEn').value.trim());
+
+        formData.append('problemAr', document.getElementById('p-problemAr').value.trim());
+        formData.append('problemEn', document.getElementById('p-problemEn').value.trim());
+        formData.append('solutionAr', document.getElementById('p-solutionAr').value.trim());
+        formData.append('solutionEn', document.getElementById('p-solutionEn').value.trim());
+        formData.append('resultAr', document.getElementById('p-resultAr').value.trim());
+        formData.append('resultEn', document.getElementById('p-resultEn').value.trim());
+
+        formData.append('metrics', JSON.stringify(getMetricsArray()));
+        formData.append('servicesAr', document.getElementById('p-servicesAr').value.trim());
+        formData.append('servicesEn', document.getElementById('p-servicesEn').value.trim());
+
+        if (optimizedFile) {
+          formData.append('file', optimizedFile, optimizedFile.name);
+        } else if (mode === 'create') {
+          errorText.textContent = 'يُرجى اختيار صورة رئيسية لدراسة الحالة.';
+          errorAlert?.classList.remove('hidden');
+          return;
+        }
+
+        // Loading state
+        submitBtn.setAttribute('disabled', 'true');
+        submitSpinner.classList.remove('hidden');
+
+        try {
+          const endpoint = mode === 'edit'
+            ? `/api/admin/projects/${encodeURIComponent(projectId)}/`
+            : '/api/admin/projects/';
+
+          const method = mode === 'edit' ? 'PUT' : 'POST';
+
+          const res = await fetch(endpoint, {
+            method,
+            body: formData,
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok && data.success) {
+            window.closeProjectAdminModal();
+
+            // Dispatch global event for listeners on SelectedWork and Work page
+            const eventName = mode === 'edit' ? 'case-study-updated' : 'case-study-created';
+            window.dispatchEvent(new CustomEvent(eventName, { detail: data.project }));
+
+            // Trigger notification
+            if (window.showAdminToast) {
+              window.showAdminToast(mode === 'edit' ? 'تم تعديل دراسة الحالة بنجاح' : 'تم إضافة دراسة الحالة بنجاح');
+            } else {
+              window.location.reload();
+            }
+          } else {
+            errorText.textContent = data.error || 'فشل حفظ دراسة الحالة. يُرجى التحقق من المدخلات.';
+            errorAlert?.classList.remove('hidden');
+          }
+        } catch (err) {
+          errorText.textContent = 'تعذر الاتصال بالخادم. يُرجى التحقق من اتصالك بالإنترنت.';
+          errorAlert?.classList.remove('hidden');
+        } finally {
+          submitBtn.removeAttribute('disabled');
+          submitSpinner.classList.add('hidden');
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initProjectAdminModal);
+    } else {
+      initProjectAdminModal();
+    }
+  })();
+</script>
+

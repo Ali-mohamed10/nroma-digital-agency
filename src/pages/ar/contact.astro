@@ -1,0 +1,19 @@
+---
+/**
+ * Arabic Contact Page — /ar/contact/
+ *
+ * Official bilingual contact page with verified social channels,
+ * direct agency contact info, and server-side Resend form integration.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContactSection from '../../components/contact/ContactSection.astro';
+import { t } from '../../lib/i18n/index.js';
+
+const locale = 'ar';
+const title = `${t(locale, 'nav.contact')} — ${t(locale, 'site.title')}`;
+const description = 'تواصل مع فريق وكالة نروما لبناء وتطوير علامتك التجارية، إطلاق حملاتك التسويقية الإبداعية، وصناعة أثر يتخطى العادي.';
+---
+
+<BaseLayout title={title} description={description}>
+  <ContactSection locale={locale} />
+</BaseLayout>

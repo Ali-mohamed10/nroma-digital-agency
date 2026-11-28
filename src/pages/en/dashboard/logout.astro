@@ -1,0 +1,30 @@
+---
+/**
+ * English Dashboard Logout Route — /en/dashboard/logout/
+ *
+ * Server-rendered endpoint to sign out the user, invalidate cookies,
+ * and redirect to /en/dashboard/login/.
+ */
+import { createAstroSupabaseClient } from '../../../lib/supabase/server.js';
+
+export const prerender = false;
+
+try {
+  const supabase = createAstroSupabaseClient(Astro);
+  await supabase.auth.signOut();
+} catch (e) {
+  // Silent fallback
+}
+
+// Clear any remaining Supabase auth cookies
+const allCookies = Astro.request.headers.get('Cookie') || '';
+const cookieMatches = allCookies.match(/sb-[a-zA-Z0-9_-]+-auth-token[^\s;=]*/g);
+if (cookieMatches) {
+  cookieMatches.forEach((cookieName) => {
+    Astro.cookies.delete(cookieName, { path: '/' });
+  });
+}
+
+return Astro.redirect('/en/dashboard/login/', 302);
+---
+

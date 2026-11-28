@@ -1,0 +1,474 @@
+---
+/**
+ * Nroma — High-Impact Case Studies Showcase (NP Digital Style)
+ *
+ * Direct integration with official agency assets from src/assets/work/
+ * Displays approved client copy, real performance metrics, and fast Problem-Solution-Result narrative.
+ *
+ * Clean Architecture (Zero Dots, Zero Overlaps):
+ * - Floating pagination dots removed completely.
+ * - Controls relocated to the section header alongside a modern numeric counter (01 / 05).
+ * - Interactive 1-click service pill tabs with smooth keyboard and touch swipe navigation.
+ * - Auto-height fluid cards preventing any text collisions.
+ */
+import Container from '../ui/Container.astro';
+import CaseStudyModal from './CaseStudyModal.astro';
+import CaseStudyCard from '../work/CaseStudyCard.astro';
+import CaseStudyAdminModal from '../work/CaseStudyAdminModal.astro';
+import { projects as fallbackProjects } from '../../data/projects.js';
+import { getSupabaseAdmin } from '../../lib/supabase/admin.js';
+import { normalizeProjectRow } from '../../pages/api/projects/index.js';
+import { t, localePath } from '../../lib/i18n/index.js';
+
+interface Props {
+  locale?: 'ar' | 'en';
+}
+
+const { locale = 'ar' } = Astro.props;
+const isAr = locale === 'ar';
+
+// Fetch projects from Supabase with resilient fallback to static projects
+let projectsList = fallbackProjects;
+try {
+  const supabase = getSupabaseAdmin();
+  const { data: rows, error } = await supabase
+    .from('projects')
+    .select('*')
+    .eq('published', true)
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+
+  if (!error && rows && rows.length > 0) {
+    projectsList = rows.map(normalizeProjectRow);
+  }
+} catch {
+  // Silent fallback
+}
+
+// In Home Selected Work, show featured projects (or all if none flagged)
+const featuredProjects = projectsList.filter((p) => p.featured !== false);
+const projects = featuredProjects.length > 0 ? featuredProjects : projectsList;
+const totalProjects = projects.length;
+---
+
+<section
+  id="selected-work"
+  class="relative py-24 sm:py-32 overflow-hidden bg-background text-foreground transition-colors duration-300"
+  aria-labelledby="selected-work-heading"
+>
+  <!-- Ambient background glow (subtle, GPU-accelerated) -->
+  <div class="pointer-events-none absolute -top-40 start-1/4 w-96 h-96 rounded-full bg-primary/5 blur-3xl" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute -bottom-32 end-10 w-96 h-96 rounded-full bg-accent/5 blur-3xl" aria-hidden="true"></div>
+
+  <Container>
+    <!-- ============================================================
+         SECTION HEADER (Clean controls relocated here — zero card overlaps)
+         ============================================================ -->
+    <header class="work-reveal mb-5 sm:mb-6">
+      <!-- Admin Toolbar (Progressively revealed only for verified admins) -->
+      <div id="project-admin-bar" class="hidden items-center justify-between flex-wrap gap-3 mb-6">
+        
+        <button
+          type="button"
+          id="btn-add-project"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold transition-all shadow-md hover:shadow-primary/30 cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>{isAr ? 'إضافة دراسة حالة جديدة' : 'Add New Case Study'}</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 sm:pb-5 border-b border-border/60">
+        
+        <!-- Left / Title block -->
+        <div class="max-w-2xl">
+          <!-- Category Eyebrow Badge -->
+          <div class="flex items-center gap-3 sm:gap-4 mb-2 sm:mb-3">
+            <span class="w-8 sm:w-12 h-[2px] bg-primary" aria-hidden="true"></span>
+            <span class="text-xs sm:text-sm font-semibold tracking-wider text-primary">
+              {t(locale, 'home.work.eyebrow')}
+            </span>
+          </div>
+
+          <!-- Section Heading (Harmonized font size) -->
+          <h2
+            id="selected-work-heading"
+            class="text-2xl sm:text-3xl font-bold font-heading tracking-tight text-foreground leading-[1.3] mb-2"
+          >
+            {t(locale, 'home.work.heading')}{' '}
+            <span>
+              {t(locale, 'home.work.headingHighlight')}
+            </span>
+          </h2>
+
+          <!-- Supporting Tagline -->
+          <p class="text-xs sm:text-sm text-muted max-w-2xl leading-relaxed">
+            {t(locale, 'home.work.tagline')}
+          </p>
+        </div>
+
+        <!-- Right / Controls & Explore All block -->
+        <div class="flex items-center flex-wrap gap-3 shrink-0 pt-1 lg:pt-0">
+          
+          <!-- Modern Numeric Stepper & Safe Header Navigation Arrows -->
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-border bg-surface shadow-xs">
+            <!-- Numeric Indicator -->
+            <span
+              id="case-study-counter"
+              class="text-xs sm:text-sm font-bold font-mono text-primary px-2 min-w-[50px] text-center select-none"
+              aria-live="polite"
+            >
+              01 / 0{totalProjects}
+            </span>
+
+            <span class="w-[1px] h-4 bg-border" aria-hidden="true"></span>
+
+            <!-- Prev Arrow -->
+            <button
+              type="button"
+              id="case-study-prev-btn"
+              class="w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-surface-elevated transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-primary"
+              aria-label={t(locale, 'home.work.prevSlide')}
+            >
+              <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <!-- Next Arrow -->
+            <button
+              type="button"
+              id="case-study-next-btn"
+              class="w-7 h-7 rounded-full flex items-center justify-center text-muted hover:text-primary hover:bg-surface-elevated transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-primary"
+              aria-label={t(locale, 'home.work.nextSlide')}
+            >
+              <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Explore All Work CTA -->
+          <a
+            href={localePath(locale, 'work')}
+            class="group inline-flex items-center gap-2 px-4 py-2 rounded-full border border-border hover:border-primary bg-surface/80 hover:bg-surface text-foreground hover:text-primary text-xs sm:text-sm font-semibold transition-all duration-200 shadow-xs hover:shadow-md cursor-pointer focus-visible:outline-2 focus-visible:outline-primary select-none"
+          >
+            <span>{t(locale, 'home.work.exploreAll')}</span>
+            <svg
+              class="w-3.5 h-3.5 rtl:rotate-180 transform transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         SERVICE PILL TABS (1-Click Direct Access to Each Service)
+         ============================================================ -->
+    <div
+      class="flex flex-wrap items-center gap-2 sm:gap-2.5 pb-2 mb-4 sm:mb-6 select-none"
+      role="tablist"
+      aria-label="Case Studies Service Filter"
+    >
+      {projects.map((proj, idx) => (
+        <button
+          type="button"
+          class:list={[
+            'case-tab-btn whitespace-nowrap inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer border focus-visible:outline-2 focus-visible:outline-primary',
+            idx === 0
+              ? 'bg-primary text-white border-primary shadow-sm font-semibold active-tab'
+              : 'bg-surface text-muted hover:text-foreground border-border hover:border-border/80'
+          ]}
+          data-slide-index={idx}
+          role="tab"
+          aria-selected={idx === 0 ? 'true' : 'false'}
+        >
+          <span class="text-[10px] opacity-75 font-mono">0{idx + 1}</span>
+          <span>{isAr ? proj.clientNameAr : proj.clientNameEn}</span>
+        </button>
+      ))}
+    </div>
+
+    <!-- ============================================================
+         FEATURED CASE STUDY CARD (Clean 2-Column Split — Zero Overlays)
+         ============================================================ -->
+    <div id="case-study-slider-track" class="relative w-full">
+      {projects.map((project, idx) => (
+        <CaseStudyCard
+          project={project}
+          locale={locale}
+          idx={idx}
+          isSlide={true}
+        />
+      ))}
+    </div>
+
+    <!-- ============================================================
+         BOTTOM DISCOVERY CTA
+         ============================================================ -->
+    <div class="mt-10 sm:mt-14 text-center">
+      <p class="text-xs sm:text-sm text-muted mb-2 font-normal">
+        {isAr
+          ? 'هل ترغب في استعراض نماذج ودراسات حالة خاصة بقطاعك تحديداً؟'
+          : 'Looking for tailored case studies specific to your industry?'}
+      </p>
+      <a
+        href={localePath(locale, 'request-case-study')}
+        class="inline-flex items-center gap-2 text-primary hover:text-primary-dark font-bold text-xs sm:text-sm border-b-2 border-primary/30 hover:border-primary pb-0.5 transition-all"
+      >
+        <span>{isAr ? 'احجز جلستك الاستشارية واطلب التقرير الشامل لمجالك' : 'Book a Discovery Session & Request Full Portfolio'}</span>
+        <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+        </svg>
+      </a>
+    </div>
+  </Container>
+
+  <!-- Accessible Modal Dialog Component -->
+  <CaseStudyModal locale={locale} />
+
+  <!-- Admin Modal for Adding / Editing Case Studies -->
+  <CaseStudyAdminModal />
+</section>
+
+<script>
+  (() => {
+    function initCaseStudyShowcase() {
+      const slides = document.querySelectorAll('.case-study-slide');
+      const tabs = document.querySelectorAll('.case-tab-btn');
+      const counterEl = document.getElementById('case-study-counter');
+      const prevBtn = document.getElementById('case-study-prev-btn');
+      const nextBtn = document.getElementById('case-study-next-btn');
+
+      if (!slides.length) return;
+
+      let currentIndex = 0;
+      const totalSlides = slides.length;
+
+      function updateSlide(newIndex: number) {
+        if (newIndex < 0) newIndex = totalSlides - 1;
+        if (newIndex >= totalSlides) newIndex = 0;
+        currentIndex = newIndex;
+
+        // 1. Toggle Slides visibility
+        slides.forEach((slide, idx) => {
+          if (idx === currentIndex) {
+            slide.classList.remove('hidden');
+            slide.classList.add('block');
+          } else {
+            slide.classList.remove('block');
+            slide.classList.add('hidden');
+          }
+        });
+
+        // 2. Update Header Counter (01 / 05)
+        if (counterEl) {
+          counterEl.textContent = `0${currentIndex + 1} / 0${totalSlides}`;
+        }
+
+        // 3. Update Service Tabs
+        tabs.forEach((tab, idx) => {
+          if (idx === currentIndex) {
+            tab.classList.add('bg-primary', 'text-white', 'border-primary', 'shadow-sm', 'font-semibold', 'active-tab');
+            tab.classList.remove('bg-surface', 'text-muted', 'border-border');
+            tab.setAttribute('aria-selected', 'true');
+          } else {
+            tab.classList.remove('bg-primary', 'text-white', 'border-primary', 'shadow-sm', 'font-semibold', 'active-tab');
+            tab.classList.add('bg-surface', 'text-muted', 'border-border');
+            tab.setAttribute('aria-selected', 'false');
+          }
+        });
+      }
+
+      // Prev / Next button clicks in header
+      prevBtn?.addEventListener('click', () => updateSlide(currentIndex - 1));
+      nextBtn?.addEventListener('click', () => updateSlide(currentIndex + 1));
+
+      // Tab clicks
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const idx = parseInt(tab.getAttribute('data-slide-index') || '0', 10);
+          updateSlide(idx);
+        });
+      });
+
+      // Keyboard arrow navigation
+      const showcaseSection = document.getElementById('selected-work');
+      showcaseSection?.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+          const isRtl = document.documentElement.dir === 'rtl';
+          isRtl ? updateSlide(currentIndex + 1) : updateSlide(currentIndex - 1);
+        } else if (e.key === 'ArrowRight') {
+          const isRtl = document.documentElement.dir === 'rtl';
+          isRtl ? updateSlide(currentIndex - 1) : updateSlide(currentIndex + 1);
+        }
+      });
+
+      // Touch swipe support (Strictly guarded against vertical page scrolling)
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchEndX = 0;
+      let touchEndY = 0;
+      const track = document.getElementById('case-study-slider-track');
+
+      track?.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+
+      track?.addEventListener('touchend', (e) => {
+        touchEndX = e.changedTouches[0].clientX;
+        touchEndY = e.changedTouches[0].clientY;
+        handleSwipe();
+      }, { passive: true });
+
+      function handleSwipe() {
+        const diffX = touchEndX - touchStartX;
+        const diffY = touchEndY - touchStartY;
+        const threshold = 70;
+
+        if (Math.abs(diffY) >= Math.abs(diffX) || Math.abs(diffX) < threshold) {
+          return;
+        }
+
+        const isRtl = document.documentElement.dir === 'rtl';
+        if (diffX > 0) {
+          isRtl ? updateSlide(currentIndex + 1) : updateSlide(currentIndex - 1);
+        } else {
+          isRtl ? updateSlide(currentIndex - 1) : updateSlide(currentIndex + 1);
+        }
+      }
+
+      // ============================================================
+      // Progressive Admin Enhancement
+      // ============================================================
+      const adminBar = document.getElementById('project-admin-bar');
+      const addProjectBtn = document.getElementById('btn-add-project');
+
+      async function checkAdminStatus() {
+        try {
+          const res = await fetch('/api/admin/auth-status/', { credentials: 'same-origin' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.isAdmin) {
+            enableAdminFeatures();
+          }
+        } catch {
+          // Unauthenticated visitor
+        }
+      }
+
+      function enableAdminFeatures() {
+        if (adminBar) {
+          adminBar.classList.remove('hidden');
+          adminBar.classList.add('flex');
+        }
+
+        document.querySelectorAll('.project-admin-actions').forEach((el) => {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        });
+
+        // Add button
+        addProjectBtn?.addEventListener('click', () => {
+          if (window.openProjectAdminModal) {
+            window.openProjectAdminModal('create');
+          }
+        });
+
+        // Edit buttons
+        document.querySelectorAll('.btn-edit-project').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const card = btn.closest('.case-study-card');
+            if (!card || !window.openProjectAdminModal) return;
+
+            let metrics = [];
+            try {
+              metrics = JSON.parse(card.getAttribute('data-project-metrics') || '[]');
+            } catch (_) {}
+
+            const projectData = {
+              id: card.getAttribute('data-project-id'),
+              clientNameAr: card.getAttribute('data-project-client-ar'),
+              clientNameEn: card.getAttribute('data-project-client-en'),
+              categoryAr: card.getAttribute('data-project-category-ar'),
+              categoryEn: card.getAttribute('data-project-category-en'),
+              headlineAr: card.getAttribute('data-project-headline-ar'),
+              headlineEn: card.getAttribute('data-project-headline-en'),
+              descriptionAr: card.getAttribute('data-project-description-ar'),
+              descriptionEn: card.getAttribute('data-project-description-en'),
+              problemAr: card.getAttribute('data-project-problem-ar'),
+              problemEn: card.getAttribute('data-project-problem-en'),
+              solutionAr: card.getAttribute('data-project-solution-ar'),
+              solutionEn: card.getAttribute('data-project-solution-en'),
+              resultAr: card.getAttribute('data-project-result-ar'),
+              resultEn: card.getAttribute('data-project-result-en'),
+              year: card.getAttribute('data-project-year'),
+              featured: card.getAttribute('data-project-featured') === 'true',
+              image: card.getAttribute('data-project-image'),
+              servicesAr: card.getAttribute('data-project-services-ar'),
+              servicesEn: card.getAttribute('data-project-services-en'),
+              metrics,
+            };
+
+            window.openProjectAdminModal('edit', projectData);
+          });
+        });
+
+        // Delete buttons
+        document.querySelectorAll('.btn-delete-project').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const projectId = btn.getAttribute('data-project-id');
+            const projectName = btn.getAttribute('data-project-name') || 'دراسة الحالة';
+
+            if (!confirm(`هل أنت متأكد من حذف (${projectName}) نهائياً؟`)) {
+              return;
+            }
+
+            try {
+              btn.setAttribute('disabled', 'true');
+              btn.innerHTML = `<svg class="animate-spin w-3.5 h-3.5 text-red-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>`;
+
+              const res = await fetch(`/api/admin/projects/${encodeURIComponent(projectId)}/`, {
+                method: 'DELETE',
+                credentials: 'same-origin',
+              });
+
+              const result = await res.json();
+              if (!res.ok || !result.success) {
+                throw new Error(result.error || 'فشل حذف دراسة الحالة.');
+              }
+
+              alert(`تم حذف (${projectName}) بنجاح.`);
+              window.location.reload();
+            } catch (err) {
+              alert(err instanceof Error ? err.message : 'حدث خطأ أثناء الحذف.');
+              btn.removeAttribute('disabled');
+              btn.innerHTML = `<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`;
+            }
+          });
+        });
+      }
+
+      // Check admin status
+      checkAdminStatus();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initCaseStudyShowcase);
+    } else {
+      initCaseStudyShowcase();
+    }
+  })();
+</script>

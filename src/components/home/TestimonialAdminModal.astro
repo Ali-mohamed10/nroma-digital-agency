@@ -1,0 +1,685 @@
+---
+/**
+ * TestimonialAdminModal.astro
+ *
+ * Dedicated modal for creating and editing client testimonials.
+ * Supports:
+ * 1. Written text testimonials (نصي مكتوب)
+ * 2. Verified Voice Notes / Audio recordings (تسجيل صوتي)
+ *
+ * Features:
+ * - Real-time audio file preview & duration auto-calculation.
+ * - Arabic & English fields.
+ * - Star rating selector (1 to 5 stars).
+ * - Fixed header and footer with internal scrollable body (zero viewport clipping).
+ * - Accessible keyboard navigation & backdrop dismissal.
+ */
+interface Props {
+  locale?: string;
+}
+
+const { locale = 'ar' } = Astro.props;
+const isAr = locale === 'ar';
+---
+
+<div
+  id="testimonial-admin-modal"
+  class="fixed inset-0 z-[100] overflow-y-auto p-3 sm:p-4 md:p-6 opacity-0 pointer-events-none transition-opacity duration-300"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="testimonial-modal-title"
+>
+  <!-- Backdrop -->
+  <div
+    id="testimonial-modal-backdrop"
+    class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity -z-10"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Centering container that never clips top edges on smaller viewports -->
+  <div class="min-h-full flex items-center justify-center py-2 sm:py-4">
+    <!-- Modal Dialog Card -->
+    <div
+      class="relative w-full max-w-xl max-h-[90vh] flex flex-col rounded-2xl sm:rounded-3xl border border-border/80 bg-surface shadow-2xl transition-all duration-300 transform scale-95 overflow-hidden"
+      id="testimonial-modal-dialog"
+    >
+      <!-- Modal Header (Always visible at the top, shrink-0) -->
+      <div class="flex items-center justify-between p-3.5 sm:px-6 sm:py-4 border-b border-border/60 shrink-0 bg-surface/95 backdrop-blur-sm z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 id="testimonial-modal-title" class="text-sm sm:text-base font-bold text-foreground truncate">
+              {isAr ? 'إضافة تقييم جديد' : 'Add New Testimonial'}
+            </h3>
+            <p id="testimonial-modal-subtitle" class="text-[11px] sm:text-xs text-muted truncate">
+              {isAr ? 'إضافة تقييم نصي أو تسجيل صوتي موثق للعميل' : 'Add written review or verified voice note'}
+            </p>
+          </div>
+        </div>
+
+        <!-- Close Button -->
+        <button
+          type="button"
+          id="testimonial-modal-close"
+          class="w-8 h-8 rounded-lg border border-border/60 text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer shrink-0 ms-2"
+          aria-label={isAr ? 'إغلاق النافذة' : 'Close modal'}
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Form (flex-1 min-h-0 overflow-hidden) -->
+      <form id="testimonial-admin-form" class="flex flex-col flex-1 min-h-0 overflow-hidden" novalidate>
+        <input type="hidden" id="testimonial-modal-id" name="id" value="" />
+        <input type="hidden" id="testimonial-modal-mode" value="create" />
+        <input type="hidden" id="testimonial-type-input" name="type" value="text" />
+
+        <!-- Scrollable Content Body -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 overscroll-contain">
+          
+          <!-- 1. Type Switcher: Text vs Audio -->
+          <div>
+            <label class="block text-xs font-semibold text-foreground mb-1.5">
+              {isAr ? 'نوع التقييم' : 'Testimonial Format'}
+            </label>
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-surface/80 border border-border">
+              <button
+                type="button"
+                id="type-tab-text"
+                class="type-tab-btn py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer bg-primary text-white shadow-sm"
+                data-type="text"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                </svg>
+                <span>{isAr ? 'نصي مكتوب' : 'Written Quote'}</span>
+              </button>
+
+              <button
+                type="button"
+                id="type-tab-audio"
+                class="type-tab-btn py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer text-muted hover:text-foreground"
+                data-type="audio"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                </svg>
+                <span>{isAr ? 'تسجيل صوتي (Voice Note)' : 'Voice Note'}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Author Details (Arabic & English) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="t-authorAr" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'اسم العميل / صاحب التقييم (عربي)' : 'Author Name (Arabic)'} <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                id="t-authorAr"
+                name="authorAr"
+                placeholder={isAr ? 'مثال: شادن المطيري' : 'e.g. Shaden Al-Mutairi'}
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all"
+                required
+              />
+            </div>
+
+            <div>
+              <label for="t-authorEn" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'اسم العميل (إنجليزي)' : 'Author Name (English)'}
+              </label>
+              <input
+                type="text"
+                id="t-authorEn"
+                name="authorEn"
+                dir="ltr"
+                placeholder="e.g. Shaden Al-Mutairi"
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all"
+              />
+            </div>
+          </div>
+
+          <!-- 3. Role & Company Details -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="t-roleAr" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'المسمى / الصفة (عربي)' : 'Role / Position (Arabic)'}
+              </label>
+              <input
+                type="text"
+                id="t-roleAr"
+                name="roleAr"
+                placeholder={isAr ? 'مثال: المؤسس والرئيس التنفيذي' : 'e.g. Founder & CEO'}
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all"
+              />
+            </div>
+
+            <div>
+              <label for="t-roleEn" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'المسمى الوظيفي (إنجليزي)' : 'Role / Position (English)'}
+              </label>
+              <input
+                type="text"
+                id="t-roleEn"
+                name="roleEn"
+                dir="ltr"
+                placeholder="e.g. Founder & CEO"
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="t-companyAr" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'الشركة / المشروع / الموقع (عربي)' : 'Company / Project (Arabic)'}
+              </label>
+              <input
+                type="text"
+                id="t-companyAr"
+                name="companyAr"
+                placeholder={isAr ? 'مثال: طوق للعبايات' : 'e.g. Touq Abayas'}
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all"
+              />
+            </div>
+
+            <div>
+              <label for="t-companyEn" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'الشركة / المشروع (إنجليزي)' : 'Company / Project (English)'}
+              </label>
+              <input
+                type="text"
+                id="t-companyEn"
+                name="companyEn"
+                dir="ltr"
+                placeholder="e.g. Touq Abayas"
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all"
+              />
+            </div>
+          </div>
+
+          <!-- 4. Star Rating Selector -->
+          <div class="p-3 rounded-2xl bg-surface/50 border border-border/80 flex items-center justify-between">
+            <span class="text-xs font-semibold text-foreground">
+              {isAr ? 'التقييم بالنجوم' : 'Star Rating'}
+            </span>
+            <div class="flex items-center gap-1" id="star-rating-picker">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  type="button"
+                  class="star-pick-btn w-6 h-6 text-amber-400 hover:scale-125 transition-transform cursor-pointer"
+                  data-star={star}
+                  aria-label={`${star} ${isAr ? 'نجوم' : 'stars'}`}
+                >
+                  <svg class="w-5 h-5 fill-current" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                </button>
+              ))}
+              <input type="hidden" id="t-rating" name="rating" value="5" />
+            </div>
+          </div>
+
+          <!-- ==============================================
+               SECTION A: Written Quote Inputs (shown when type='text')
+               ============================================== -->
+          <div id="section-text-fields" class="space-y-3">
+            <div>
+              <label for="t-quoteAr" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'نص التقييم بالعربية' : 'Quote (Arabic)'} <span class="text-red-500">*</span>
+              </label>
+              <textarea
+                id="t-quoteAr"
+                name="quoteAr"
+                rows="3"
+                placeholder={isAr ? 'اكتب ما قاله العميل عن تجربته مع نروما...' : 'Client quote...'}
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs leading-relaxed focus:outline-none focus:border-primary transition-all resize-y"
+              ></textarea>
+            </div>
+
+            <div>
+              <label for="t-quoteEn" class="block text-xs font-semibold text-foreground mb-1">
+                {isAr ? 'نص التقييم بالإنجليزية' : 'Quote (English)'}
+              </label>
+              <textarea
+                id="t-quoteEn"
+                name="quoteEn"
+                dir="ltr"
+                rows="3"
+                placeholder="English translation of client feedback..."
+                class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs leading-relaxed focus:outline-none focus:border-primary transition-all resize-y"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- ==============================================
+               SECTION B: Audio Voice Note Inputs (shown when type='audio')
+               ============================================== -->
+          <div id="section-audio-fields" class="space-y-3 hidden">
+            <div>
+              <label class="block text-xs font-semibold text-foreground mb-1.5">
+                {isAr ? 'الملف الصوتي للتقييم' : 'Voice Note Audio File'} <span class="text-red-500">*</span>
+              </label>
+              
+              <div
+                id="audio-dropzone"
+                class="relative border-2 border-dashed border-border/80 hover:border-primary/60 rounded-2xl p-4 text-center transition-all bg-surface/40 hover:bg-surface/80 cursor-pointer group"
+              >
+                <input
+                  type="file"
+                  id="t-audioFile"
+                  name="audioFile"
+                  accept="audio/mp3,audio/mpeg,audio/ogg,audio/wav,audio/x-m4a,audio/aac,audio/webm"
+                  class="sr-only"
+                />
+
+                <div id="audio-drop-prompt" class="flex flex-col items-center justify-center gap-1.5">
+                  <div class="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                    </svg>
+                  </div>
+                  <p class="text-xs font-medium text-foreground">
+                    {isAr ? 'اسحب ملف الصوت هنا، أو ' : 'Drag voice note here, or '}
+                    <span class="text-primary underline">{isAr ? 'تصفح جهازك' : 'browse'}</span>
+                  </p>
+                  <p class="text-[10px] text-muted">
+                    MP3, MPEG, OGG, WAV, M4A • {isAr ? 'الحد الأقصى 15MB' : 'Max 15MB'}
+                  </p>
+                </div>
+
+                <!-- Selected File Info -->
+                <div id="audio-selected-box" class="hidden p-2 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <svg class="w-4 h-4 text-primary shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                      <path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H2a1 1 0 01-1-1V8a1 1 0 011-1h2.586l3.707-3.707a1 1 0 011.09-.217z" clip-rule="evenodd" />
+                    </svg>
+                    <span id="audio-file-name" class="text-xs font-bold text-foreground truncate"></span>
+                  </div>
+                  <span id="audio-file-size" class="text-[10px] font-mono text-primary shrink-0"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- In-Modal Audio Player Preview -->
+            <div id="audio-preview-player-box" class="hidden p-3 rounded-2xl bg-surface/80 border border-border">
+              <label class="block text-[11px] font-semibold text-muted mb-1.5">
+                {isAr ? 'معاينة التسجيل الصوتي قبل الحفظ:' : 'Listen to Voice Note Preview:'}
+              </label>
+              <audio id="audio-modal-preview" controls class="w-full h-9 rounded-lg"></audio>
+            </div>
+
+            <!-- Direct URL or Duration Field -->
+            <!-- <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="t-duration" class="block text-xs font-semibold text-foreground mb-1">
+                  {isAr ? 'مدة التسجيل (تلقائية)' : 'Duration (e.g. 0:25)'}
+                </label>
+                <input
+                  type="text"
+                  id="t-duration"
+                  name="duration"
+                  placeholder="0:25"
+                  class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all font-mono"
+                />
+              </div>
+
+              <div>
+                <label for="t-audioUrl" class="block text-xs font-semibold text-foreground mb-1">
+                  {isAr ? 'أو رابط صوتي مباشر (اختياري)' : 'Or Direct Audio URL (Optional)'}
+                </label>
+                <input
+                  type="text"
+                  id="t-audioUrl"
+                  name="audioUrl"
+                  dir="ltr"
+                  placeholder="https://.../voice.mp3"
+                  class="w-full px-3 py-2 rounded-xl bg-surface border border-border text-foreground text-xs focus:outline-none focus:border-primary transition-all font-mono"
+                />
+              </div>
+            </div> -->
+          </div>
+
+          <!-- Error Alert Box -->
+          <div
+            id="testimonial-error-box"
+            class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-red-500 text-xs font-medium flex items-start gap-2"
+            role="alert"
+          >
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span id="testimonial-error-text">{isAr ? 'حدث خطأ أثناء حفظ التقييم.' : 'Error saving testimonial.'}</span>
+          </div>
+
+        </div>
+
+        <!-- Modal Footer (Always visible at the bottom, shrink-0) -->
+        <div class="flex items-center justify-end gap-3 p-3 sm:px-6 sm:py-3.5 border-t border-border/60 shrink-0 bg-surface/95 backdrop-blur-sm z-10">
+          <button
+            type="button"
+            id="testimonial-modal-cancel"
+            class="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+          >
+            {isAr ? 'إلغاء' : 'Cancel'}
+          </button>
+
+          <button
+            type="submit"
+            id="testimonial-modal-submit"
+            class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs flex items-center gap-2 transition-all shadow-md hover:shadow-primary/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span id="testimonial-submit-text">{isAr ? 'حفظ التقييم' : 'Save Testimonial'}</span>
+            <svg id="testimonial-submit-spinner" class="hidden animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // @ts-nocheck
+  (() => {
+    function initTestimonialAdminModal() {
+      const modal = document.getElementById('testimonial-admin-modal');
+      const dialog = document.getElementById('testimonial-modal-dialog');
+      const backdrop = document.getElementById('testimonial-modal-backdrop');
+      const closeBtn = document.getElementById('testimonial-modal-close');
+      const cancelBtn = document.getElementById('testimonial-modal-cancel');
+      const form = document.getElementById('testimonial-admin-form');
+      const errorBox = document.getElementById('testimonial-error-box');
+      const errorText = document.getElementById('testimonial-error-text');
+      const submitBtn = document.getElementById('testimonial-modal-submit');
+      const submitText = document.getElementById('testimonial-submit-text');
+      const spinner = document.getElementById('testimonial-submit-spinner');
+
+      const modalTitle = document.getElementById('testimonial-modal-title');
+      const idInput = document.getElementById('testimonial-modal-id');
+      const modeInput = document.getElementById('testimonial-modal-mode');
+      const typeInput = document.getElementById('testimonial-type-input');
+
+      const tabText = document.getElementById('type-tab-text');
+      const tabAudio = document.getElementById('type-tab-audio');
+      const sectionText = document.getElementById('section-text-fields');
+      const sectionAudio = document.getElementById('section-audio-fields');
+
+      const authorArInput = document.getElementById('t-authorAr');
+      const authorEnInput = document.getElementById('t-authorEn');
+      const roleArInput = document.getElementById('t-roleAr');
+      const roleEnInput = document.getElementById('t-roleEn');
+      const companyArInput = document.getElementById('t-companyAr');
+      const companyEnInput = document.getElementById('t-companyEn');
+      const quoteArInput = document.getElementById('t-quoteAr');
+      const quoteEnInput = document.getElementById('t-quoteEn');
+      const durationInput = document.getElementById('t-duration');
+      const audioUrlInput = document.getElementById('t-audioUrl');
+      const ratingInput = document.getElementById('t-rating');
+
+      const audioDropzone = document.getElementById('audio-dropzone');
+      const audioFileInput = document.getElementById('t-audioFile');
+      const audioDropPrompt = document.getElementById('audio-drop-prompt');
+      const audioSelectedBox = document.getElementById('audio-selected-box');
+      const audioFileName = document.getElementById('audio-file-name');
+      const audioFileSize = document.getElementById('audio-file-size');
+      const audioPreviewBox = document.getElementById('audio-preview-player-box');
+      const audioPreviewPlayer = document.getElementById('audio-modal-preview');
+
+      if (!modal || !form) return;
+
+      // Teleport modal to document.body to break free from any backdrop-filter or container clipping
+      if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+
+      const isArabic = document.documentElement.lang === 'ar';
+
+      // Star picker handler
+      function updateStarRating(score) {
+        ratingInput.value = score;
+        document.querySelectorAll('.star-pick-btn').forEach((btn) => {
+          const starVal = parseInt(btn.getAttribute('data-star') || '1', 10);
+          if (starVal <= score) {
+            btn.classList.add('text-amber-400');
+            btn.classList.remove('text-muted/30');
+          } else {
+            btn.classList.remove('text-amber-400');
+            btn.classList.add('text-muted/30');
+          }
+        });
+      }
+
+      document.querySelectorAll('.star-pick-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const score = parseInt(btn.getAttribute('data-star') || '5', 10);
+          updateStarRating(score);
+        });
+      });
+
+      // Type tab switcher
+      function setType(type) {
+        typeInput.value = type;
+        if (type === 'text') {
+          tabText?.classList.add('bg-primary', 'text-white', 'shadow-sm');
+          tabText?.classList.remove('text-muted');
+          tabAudio?.classList.remove('bg-primary', 'text-white', 'shadow-sm');
+          tabAudio?.classList.add('text-muted');
+
+          sectionText?.classList.remove('hidden');
+          sectionAudio?.classList.add('hidden');
+        } else {
+          tabAudio?.classList.add('bg-primary', 'text-white', 'shadow-sm');
+          tabAudio?.classList.remove('text-muted');
+          tabText?.classList.remove('bg-primary', 'text-white', 'shadow-sm');
+          tabText?.classList.add('text-muted');
+
+          sectionText?.classList.add('hidden');
+          sectionAudio?.classList.remove('hidden');
+        }
+      }
+
+      tabText?.addEventListener('click', () => setType('text'));
+      tabAudio?.addEventListener('click', () => setType('audio'));
+
+      // Audio file selection
+      audioDropzone?.addEventListener('click', () => audioFileInput?.click());
+
+      audioFileInput?.addEventListener('change', () => {
+        const file = audioFileInput.files?.[0];
+        if (!file) return;
+
+        audioFileName.textContent = file.name;
+        audioFileSize.textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+        audioDropPrompt?.classList.add('hidden');
+        audioSelectedBox?.classList.remove('hidden');
+
+        const objectUrl = URL.createObjectURL(file);
+        if (audioPreviewPlayer) {
+          audioPreviewPlayer.src = objectUrl;
+          audioPreviewBox?.classList.remove('hidden');
+          audioPreviewPlayer.onloadedmetadata = () => {
+            const minutes = Math.floor(audioPreviewPlayer.duration / 60);
+            const seconds = Math.floor(audioPreviewPlayer.duration % 60);
+            const formatted = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            if (durationInput) durationInput.value = formatted;
+          };
+        }
+      });
+
+      // Open Modal
+      window.openTestimonialAdminModal = function (mode = 'create', data = null) {
+        errorBox?.classList.add('hidden');
+        form.reset();
+        audioDropPrompt?.classList.remove('hidden');
+        audioSelectedBox?.classList.add('hidden');
+        audioPreviewBox?.classList.add('hidden');
+        if (audioPreviewPlayer) audioPreviewPlayer.src = '';
+
+        modeInput.value = mode;
+
+        if (mode === 'edit' && data) {
+          modalTitle.textContent = isArabic ? 'تعديل التقييم' : 'Edit Testimonial';
+          idInput.value = data.id || '';
+          setType(data.type || 'text');
+
+          if (authorArInput) authorArInput.value = data.authorAr || '';
+          if (authorEnInput) authorEnInput.value = data.authorEn || '';
+          if (roleArInput) roleArInput.value = data.roleAr || '';
+          if (roleEnInput) roleEnInput.value = data.roleEn || '';
+          if (companyArInput) companyArInput.value = data.companyAr || '';
+          if (companyEnInput) companyEnInput.value = data.companyEn || '';
+          if (quoteArInput) quoteArInput.value = data.quoteAr || '';
+          if (quoteEnInput) quoteEnInput.value = data.quoteEn || '';
+          if (durationInput) durationInput.value = data.duration || '';
+          if (audioUrlInput) audioUrlInput.value = data.audioUrl || '';
+          updateStarRating(data.rating || 5);
+
+          if (data.type === 'audio' && data.audioUrl && audioPreviewPlayer) {
+            audioPreviewPlayer.src = data.audioUrl;
+            audioPreviewBox?.classList.remove('hidden');
+          }
+
+          if (submitText) submitText.textContent = isArabic ? 'حفظ التعديلات' : 'Save Changes';
+        } else {
+          modalTitle.textContent = isArabic ? 'إضافة تقييم جديد' : 'Add New Testimonial';
+          idInput.value = '';
+          setType('text');
+          updateStarRating(5);
+          if (submitText) submitText.textContent = isArabic ? 'إضافة التقييم' : 'Add Testimonial';
+        }
+
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        dialog?.classList.remove('scale-95');
+        dialog?.classList.add('scale-100');
+        document.body.style.overflow = 'hidden';
+      };
+
+      // Close Modal
+      window.closeTestimonialAdminModal = function () {
+        if (audioPreviewPlayer) {
+          audioPreviewPlayer.pause();
+        }
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        dialog?.classList.remove('scale-100');
+        dialog?.classList.add('scale-95');
+        document.body.style.overflow = '';
+      };
+
+      closeBtn?.addEventListener('click', window.closeTestimonialAdminModal);
+      cancelBtn?.addEventListener('click', window.closeTestimonialAdminModal);
+      backdrop?.addEventListener('click', window.closeTestimonialAdminModal);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('pointer-events-none')) {
+          window.closeTestimonialAdminModal();
+        }
+      });
+
+      // Form submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox?.classList.add('hidden');
+
+        const mode = modeInput.value;
+        const testimonialId = idInput.value;
+        const currentType = typeInput.value;
+
+        if (!authorArInput.value.trim() && !companyArInput.value.trim()) {
+          errorText.textContent = isArabic ? 'يُرجى إدخال اسم صاحب التقييم أو الشركة.' : 'Please enter author or company name.';
+          errorBox?.classList.remove('hidden');
+          return;
+        }
+
+        if (currentType === 'text' && !quoteArInput.value.trim() && !quoteEnInput.value.trim()) {
+          errorText.textContent = isArabic ? 'يُرجى كتابة نص التقييم.' : 'Please enter quote text.';
+          errorBox?.classList.remove('hidden');
+          return;
+        }
+
+        if (currentType === 'audio' && mode === 'create' && !audioFileInput?.files?.[0] && !audioUrlInput?.value.trim()) {
+          errorText.textContent = isArabic ? 'يُرجى اختيار ملف صوتي أو إدخال رابط صوتي مباشر.' : 'Please select audio file or enter URL.';
+          errorBox?.classList.remove('hidden');
+          return;
+        }
+
+        submitBtn?.setAttribute('disabled', 'true');
+        spinner?.classList.remove('hidden');
+        if (submitText) submitText.textContent = isArabic ? 'جاري الحفظ...' : 'Saving...';
+
+        try {
+          const formData = new FormData();
+          formData.append('type', currentType);
+          formData.append('authorAr', authorArInput.value.trim());
+          formData.append('authorEn', authorEnInput.value.trim());
+          formData.append('roleAr', roleArInput.value.trim());
+          formData.append('roleEn', roleEnInput.value.trim());
+          formData.append('companyAr', companyArInput.value.trim());
+          formData.append('companyEn', companyEnInput.value.trim());
+          formData.append('rating', ratingInput.value);
+
+          if (currentType === 'text') {
+            formData.append('quoteAr', quoteArInput.value.trim());
+            formData.append('quoteEn', quoteEnInput.value.trim());
+          } else {
+            formData.append('duration', durationInput.value.trim());
+            if (audioUrlInput.value.trim()) {
+              formData.append('audioUrl', audioUrlInput.value.trim());
+            }
+            if (audioFileInput.files?.[0]) {
+              formData.append('audioFile', audioFileInput.files[0]);
+            }
+          }
+
+          const endpoint = mode === 'create' ? '/api/admin/testimonials/' : `/api/admin/testimonials/${testimonialId}/`;
+          const method = mode === 'create' ? 'POST' : 'PUT';
+
+          const res = await fetch(endpoint, {
+            method,
+            body: formData,
+            credentials: 'same-origin',
+          });
+
+          const result = await res.json().catch(() => ({}));
+
+          if (res.ok && result.success) {
+            window.closeTestimonialAdminModal();
+            alert(isArabic
+              ? (mode === 'create' ? 'تمت إضافة التقييم بنجاح!' : 'تم تحديث التقييم بنجاح!')
+              : (mode === 'create' ? 'Testimonial added successfully!' : 'Testimonial updated successfully!'));
+
+            setTimeout(() => {
+              window.location.reload();
+            }, 600);
+          } else {
+            errorText.textContent = result.error || (isArabic ? 'فشلت معالجة الطلب.' : 'Operation failed.');
+            errorBox?.classList.remove('hidden');
+          }
+        } catch (err) {
+          errorText.textContent = isArabic ? 'تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.' : 'Connection error.';
+          errorBox?.classList.remove('hidden');
+        } finally {
+          submitBtn?.removeAttribute('disabled');
+          spinner?.classList.add('hidden');
+          if (submitText) submitText.textContent = mode === 'create' ? (isArabic ? 'إضافة التقييم' : 'Add Testimonial') : (isArabic ? 'حفظ التعديلات' : 'Save Changes');
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initTestimonialAdminModal);
+    } else {
+      initTestimonialAdminModal();
+    }
+  })();
+</script>
+

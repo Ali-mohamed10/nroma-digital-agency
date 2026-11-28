@@ -1,0 +1,137 @@
+---
+/**
+ * ScrollProgress.astro
+ *
+ * Ultra-lightweight, hardware-accelerated scroll progress indicator:
+ * 1. Horizontal progress bar fixed at the very top of the viewport (4px).
+ *
+ * Visual style inspired by high-end creative agency references (The Onle):
+ * - Prominent, solid brand-color bar at the top edge.
+ * - Perfectly synchronized with scrollbar styling via index.css.
+ * - 100% GPU composited transforms (scaleX) with zero layout thrashing.
+ * - Passive scroll listener throttled via requestAnimationFrame.
+ * - Full bidirectional support (RTL: right-to-left, LTR: left-to-right).
+ * - Zero external libraries (no GSAP, no Framer Motion, pure Astro + vanilla JS).
+ */
+---
+
+<!-- Horizontal Scroll Progress Bar (Top of Viewport) -->
+<div
+  class="fixed top-0 left-0 right-0 h-[6px] z-[70] pointer-events-none select-none bg-transparent"
+  aria-hidden="true"
+  role="presentation"
+>
+  <div
+    id="scroll-progress-h"
+    class="w-full h-full origin-left rtl:origin-right transform-gpu"
+    style="transform: scaleX(0); will-change: transform;"
+  ></div>
+</div>
+
+<style>
+  #scroll-progress-h {
+    contain: strict;
+    background-color: var(--color-primary);
+    box-shadow: 0 1px 3px rgba(109, 64, 219, 0.25);
+  }
+</style>
+
+<script>
+  let cleanupScrollProgress: (() => void) | null = null;
+
+  function initScrollProgress() {
+    if (cleanupScrollProgress) {
+      cleanupScrollProgress();
+      cleanupScrollProgress = null;
+    }
+
+    const hBar = document.getElementById('scroll-progress-h');
+    if (!hBar) return;
+
+    let maxScroll = 1;
+    let currentProgress = -1;
+    let ticking = false;
+
+    // Batched metrics measurement (only runs on boot, debounced resize, and DOM changes)
+    function measureScrollMetrics(): void {
+      const scrollHeight = document.documentElement.scrollHeight;
+      const clientHeight = document.documentElement.clientHeight;
+      maxScroll = Math.max(0, scrollHeight - clientHeight);
+      updateProgress();
+    }
+
+    // High-performance rAF transform update (zero layout reads during scroll)
+    function updateProgress(): void {
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const raw = maxScroll > 0 ? scrollY / maxScroll : 0;
+      const progress = Math.min(1, Math.max(0, raw));
+      const clamped = Math.round(progress * 10000) / 10000;
+
+      if (clamped !== currentProgress) {
+        currentProgress = clamped;
+        if (hBar) {
+          hBar.style.transform = `scaleX(${clamped})`;
+        }
+      }
+
+      ticking = false;
+    }
+
+    function onScroll(): void {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateProgress);
+      }
+    }
+
+    // Debounced resize handler
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    function onResize(): void {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(measureScrollMetrics, 100);
+    }
+
+    // Observe document height shifts for dynamic content / image loads
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        measureScrollMetrics();
+      });
+      resizeObserver.observe(document.documentElement);
+    }
+
+    // Initial measurement
+    measureScrollMetrics();
+
+    // Event listeners
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+
+    // Cleanup for Astro View Transitions
+    cleanupScrollProgress = () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      if (resizeTimer) clearTimeout(resizeTimer);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+      currentProgress = -1;
+      ticking = false;
+    };
+  }
+
+  // Initialize on page load and Astro View Transitions
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initScrollProgress, { once: true });
+  } else {
+    initScrollProgress();
+  }
+  document.addEventListener('astro:page-load', initScrollProgress);
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanupScrollProgress) {
+      cleanupScrollProgress();
+      cleanupScrollProgress = null;
+    }
+  });
+</script>

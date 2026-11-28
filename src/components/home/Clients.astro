@@ -1,0 +1,869 @@
+---
+/**
+ * Clients.astro
+ *
+ * "Our Clients" / شركاء النجاح section for Naroma Agency.
+ * Displays client logos with responsive grid, dark/light theme support,
+ * subtle hover effects, and progressive admin enhancement for dashboard admins.
+ */
+import Container from '../ui/Container.astro';
+import ClientAdminModal from './ClientAdminModal.astro';
+import { getLocaleFromUrl, t } from '../../lib/i18n/index.js';
+import { getSupabaseAdmin } from '../../lib/supabase/admin.js';
+
+const locale = getLocaleFromUrl(Astro.url);
+
+// Default fallback static clients list (guarantees 100% build reliability & zero downtime)
+const staticClients = [
+  {
+    id: 'al-salam',
+    slug: 'al-salam',
+    name: 'Al Salam Medical',
+    arName: 'شركة مجمع السلام الطبي العام',
+    logo: '/images/our clients/logos/al-salam.webp',
+    width: 236,
+    height: 310,
+    sectorAr: 'قطاع صحي وطبي',
+    sectorEn: 'Healthcare',
+    sector: locale === 'ar' ? 'قطاع صحي وطبي' : 'Healthcare',
+    isBadge: false,
+  },
+  {
+    id: 'athb',
+    slug: 'athb',
+    name: 'Athb Medical Center',
+    arName: 'مجمع عذب الطبي',
+    logo: '/images/our clients/logos/athb.webp',
+    width: 400,
+    height: 146,
+    sectorAr: 'مجمع طبي متكامل',
+    sectorEn: 'Medical Complex',
+    sector: locale === 'ar' ? 'مجمع طبي متكامل' : 'Medical Complex',
+    isBadge: false,
+  },
+  {
+    id: 'khaber',
+    slug: 'khaber',
+    name: 'Khaber Social App',
+    arName: 'تطبيق خابر',
+    logo: '/images/our clients/logos/khaber.webp',
+    width: 229,
+    height: 100,
+    sectorAr: 'منصة تواصل اجتماعي',
+    sectorEn: 'Social Platform',
+    sector: locale === 'ar' ? 'منصة تواصل اجتماعي' : 'Social Platform',
+    isBadge: false,
+  },
+  {
+    id: 'qutoof-wa-hala',
+    slug: 'qutoof-wa-hala',
+    name: 'Qutoof Wa Hala',
+    arName: 'قطوف وحلا',
+    logo: '/images/our clients/logos/qutoof-wa-hala.webp',
+    width: 228,
+    height: 257,
+    sectorAr: 'حلويات وضيافة',
+    sectorEn: 'Sweets & Confectionery',
+    sector: locale === 'ar' ? 'حلويات وضيافة' : 'Sweets & Confectionery',
+    isBadge: false,
+  },
+  {
+    id: 'haflati',
+    slug: 'haflati',
+    name: 'Haflati',
+    arName: 'حفلتي',
+    logo: '/images/our clients/logos/haflati.webp',
+    width: 306,
+    height: 137,
+    sectorAr: 'تنظيم مناسبات وفعاليات',
+    sectorEn: 'Events & Celebrations',
+    sector: locale === 'ar' ? 'تنظيم مناسبات وفعاليات' : 'Events & Celebrations',
+    isBadge: false,
+  },
+  {
+    id: 'lunar',
+    slug: 'lunar',
+    name: 'LUNAR',
+    arName: 'لونار',
+    logo: '/images/our clients/logos/lunar.webp',
+    width: 331,
+    height: 101,
+    sectorAr: 'أزياء وموضة راقية',
+    sectorEn: 'Luxury Fashion',
+    sector: locale === 'ar' ? 'أزياء وموضة راقية' : 'Luxury Fashion',
+    isBadge: false,
+  },
+  {
+    id: 'vie',
+    slug: 'vie',
+    name: 'Vie',
+    arName: 'ڤي',
+    logo: '/images/our clients/logos/vie.webp',
+    width: 208,
+    height: 179,
+    sectorAr: 'أسلوب حياة وعناية',
+    sectorEn: 'Lifestyle & Care',
+    sector: locale === 'ar' ? 'أسلوب حياة وعناية' : 'Lifestyle & Care',
+    isBadge: false,
+  },
+  {
+    id: 'fanjan',
+    slug: 'fanjan',
+    name: 'FANJAN Coffee Specialists',
+    arName: 'قهوة فنجان',
+    logo: '/images/our clients/logos/fanjan.webp',
+    width: 272,
+    height: 187,
+    sectorAr: 'قهوة مختصة',
+    sectorEn: 'Specialty Coffee',
+    sector: locale === 'ar' ? 'قهوة مختصة' : 'Specialty Coffee',
+    isBadge: false,
+  },
+  {
+    id: 'al-mutanaqqel',
+    slug: 'al-mutanaqqel',
+    name: 'Al-Mutanaqqel',
+    arName: 'المتنقل لغسيل السيارات',
+    logo: '/images/our clients/logos/al-mutanaqqel.webp',
+    width: 234,
+    height: 170,
+    sectorAr: 'خدمات سيارات متنقلة',
+    sectorEn: 'Mobile Automotive Services',
+    sector: locale === 'ar' ? 'خدمات سيارات متنقلة' : 'Mobile Automotive Services',
+    isBadge: false,
+  },
+  {
+    id: 'rich-cake',
+    slug: 'rich-cake',
+    name: 'Rich Cake',
+    arName: 'ريتش كيك',
+    logo: '/images/our clients/logos/rich-cake.webp',
+    width: 331,
+    height: 123,
+    sectorAr: 'مخابز وحلويات',
+    sectorEn: 'Bakery & Patisserie',
+    sector: locale === 'ar' ? 'مخابز وحلويات' : 'Bakery & Patisserie',
+    isBadge: false,
+  },
+  {
+    id: 'gritlap',
+    slug: 'gritlap',
+    name: 'GRITLAP',
+    arName: 'جريتلاب',
+    logo: '/images/our clients/logos/gritlap.webp',
+    width: 157,
+    height: 221,
+    sectorAr: 'ابتكار وهوية تجارية',
+    sectorEn: 'Innovation & Branding',
+    sector: locale === 'ar' ? 'ابتكار وهوية تجارية' : 'Innovation & Branding',
+    isBadge: false,
+  },
+  {
+    id: 'zabehaty',
+    slug: 'zabehaty',
+    name: 'Zabehaty Al-tazaja',
+    arName: 'ذبيحتي الطازجة',
+    logo: '/images/our clients/logos/zabehaty.webp',
+    width: 249,
+    height: 250,
+    sectorAr: 'أغذية وتجارة مواشي',
+    sectorEn: 'Food Trading & Livestock',
+    sector: locale === 'ar' ? 'أغذية وتجارة مواشي' : 'Food Trading & Livestock',
+    isBadge: true,
+  },
+  {
+    id: 'outrun',
+    slug: 'outrun',
+    name: 'OUTRUN',
+    arName: 'أوت رن',
+    logo: '/images/our clients/logos/outrun.webp',
+    width: 221,
+    height: 196,
+    sectorAr: 'رياضة وسيارات',
+    sectorEn: 'Performance & Motorsport',
+    sector: locale === 'ar' ? 'رياضة وسيارات' : 'Performance & Motorsport',
+    isBadge: false,
+  },
+  {
+    id: 'the-rack-ro',
+    slug: 'the-rack-ro',
+    name: 'The RACK Ro',
+    arName: 'ذا راك رو كافيه',
+    logo: '/images/our clients/logos/the-rack-ro.webp',
+    width: 341,
+    height: 195,
+    sectorAr: 'كافيه ومخبوزات فاخرة',
+    sectorEn: 'Cafe & Patisserie',
+    sector: locale === 'ar' ? 'كافيه ومخبوزات فاخرة' : 'Cafe & Patisserie',
+    isBadge: false,
+  },
+  {
+    id: 'leader-clean',
+    slug: 'leader-clean',
+    name: 'LEADER CLEAN',
+    arName: 'ليدر كلين',
+    logo: '/images/our clients/logos/leader-clean.webp',
+    width: 252,
+    height: 247,
+    sectorAr: 'خدمات تنظيف واعتناء',
+    sectorEn: 'Cleaning & Maintenance',
+    sector: locale === 'ar' ? 'خدمات تنظيف واعتناء' : 'Cleaning & Maintenance',
+    isBadge: false,
+  },
+  {
+    id: 'pala-pizza',
+    slug: 'pala-pizza',
+    name: 'Pala Pizza di Napoli',
+    arName: 'بالا بيتزا دي نابولي',
+    logo: '/images/our clients/logos/pala-pizza.webp',
+    width: 258,
+    height: 271,
+    sectorAr: 'مطاعم إيطالية راقية',
+    sectorEn: 'Artisanal Italian Dining',
+    sector: locale === 'ar' ? 'مطاعم إيطالية راقية' : 'Artisanal Italian Dining',
+    isBadge: false,
+  },
+  {
+    id: 'royal-palm',
+    slug: 'royal-palm',
+    name: 'Royal Palm',
+    arName: 'نخيل',
+    logo: '/images/our clients/logos/royal-palm.webp',
+    width: 150,
+    height: 243,
+    sectorAr: 'ضيافة وتراث سعودي',
+    sectorEn: 'Saudi Heritage & Hospitality',
+    sector: locale === 'ar' ? 'ضيافة وتراث سعودي' : 'Saudi Heritage & Hospitality',
+    isBadge: false,
+  },
+  {
+    id: 'prestige-residence',
+    slug: 'prestige-residence',
+    name: 'PRESTIGE Residence',
+    arName: 'برستيج ريزيدنس',
+    logo: '/images/our clients/logos/prestige-residence.webp',
+    width: 337,
+    height: 111,
+    sectorAr: 'عقارات وضيافة فاخرة',
+    sectorEn: 'Luxury Real Estate',
+    sector: locale === 'ar' ? 'عقارات وضيافة فاخرة' : 'Luxury Real Estate',
+    isBadge: false,
+  },
+];
+
+// Fetch active clients from Supabase database (dynamic with static fallback)
+let displayClients = staticClients;
+try {
+  const supabase = getSupabaseAdmin();
+  const { data: dbClients, error } = await supabase
+    .from('clients')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+
+  if (!error && dbClients && dbClients.length > 0) {
+    displayClients = dbClients.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      arName: c.ar_name,
+      logo: c.logo_url,
+      width: c.width || 300,
+      height: c.height || 150,
+      sectorAr: c.sector_ar || '',
+      sectorEn: c.sector_en || '',
+      sector: locale === 'ar' ? (c.sector_ar || 'خدمات متميزة') : (c.sector_en || 'Business Services'),
+      isBadge: Boolean(c.is_badge),
+    }));
+  }
+} catch {
+  // Silent fallback to static clients list
+}
+---
+
+<section
+  id="home-clients"
+  class="relative py-24 sm:py-32 overflow-hidden border-t border-border/40 transition-colors duration-200"
+  aria-labelledby="clients-heading"
+>
+  <!-- Ambient background glow (GPU-accelerated, zero blur overhead) -->
+  <div
+    class="clients-ambient-glow pointer-events-none absolute top-1/4 start-1/4 w-[550px] h-[350px] rounded-full -z-10 transform-gpu"
+    aria-hidden="true"
+  ></div>
+
+  <Container>
+    <!-- Section Header (Harmonized with Nroma brand standards) -->
+    <header class="mb-10 sm:mb-12">
+      <!-- Category Eyebrow Line & Badge -->
+      <div class="flex items-center gap-4 mb-4 sm:mb-6">
+        <span class="w-8 sm:w-12 h-[2px] bg-primary" aria-hidden="true"></span>
+        <span class="text-xs sm:text-sm font-semibold tracking-wider text-primary">
+          {t(locale, 'home.clients.badge')}
+        </span>
+      </div>
+
+      <!-- Section Title & Admin Controls Row -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div class="max-w-2xl">
+          <h2
+            id="clients-heading"
+            class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-foreground leading-[1.5] mb-4"
+          >
+            {t(locale, 'home.clients.headline')}
+          </h2>
+          <p class="text-sm md:text-base text-muted leading-relaxed">
+            {t(locale, 'home.clients.tagline')}
+          </p>
+        </div>
+
+        <!-- Admin Toolbar (Appears ONLY for authenticated dashboard admins) -->
+        <div id="clients-admin-bar" class="hidden items-center gap-3 self-start md:self-auto flex-wrap">
+          
+
+          <button
+            type="button"
+            id="btn-add-client-trigger"
+            class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold flex items-center gap-2 shadow-md hover:shadow-primary/20 transition-all cursor-pointer select-none"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>إضافة شريك جديد</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         PARTNERS RESPONSIVE GRID (6 cols on lg, 4 on md, 3 on sm, 2 on mobile)
+         ============================================================ -->
+    <div id="clients-grid" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 justify-center">
+      {displayClients.map((client) => {
+        const clientDisplayName = locale === 'ar' ? client.arName : client.name;
+        return (
+          <article
+            class="clients-card group relative rounded-2xl flex flex-col items-center justify-center min-h-[120px] sm:min-h-[135px] transition-all duration-300 hover:shadow-lg hover:shadow-primary/5 hover:-translate-y-1 select-none"
+            aria-label={clientDisplayName}
+            data-client-id={client.id}
+            data-name={client.name}
+            data-ar-name={client.arName}
+            data-sector-ar={client.sectorAr}
+            data-sector-en={client.sectorEn}
+            data-is-badge={client.isBadge ? 'true' : 'false'}
+            data-logo-url={client.logo}
+          >
+            <!-- Hover ambient sheen -->
+            <div
+              class="pointer-events-none absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-br from-primary/5 via-transparent to-transparent -z-10"
+              aria-hidden="true"
+            ></div>
+
+            <!-- Admin Actions Overlay (Hidden by default; revealed only in admin session) -->
+            <div class="admin-card-actions hidden absolute top-2 end-2 z-20 items-center gap-1.5 opacity-90 hover:opacity-100 transition-opacity">
+              <!-- Edit / Replace Button -->
+              <button
+                type="button"
+                class="btn-edit-client w-7 h-7 rounded-lg bg-neutral-900/90 hover:bg-primary text-white border border-white/10 flex items-center justify-center transition-colors shadow-md cursor-pointer"
+                title="تعديل أو تبديل الشعار"
+                aria-label={`تعديل أو تبديل شعار ${clientDisplayName}`}
+                data-client-id={client.id}
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+              </button>
+
+              <!-- Delete Button -->
+              <button
+                type="button"
+                class="btn-delete-client w-7 h-7 rounded-lg bg-neutral-900/90 hover:bg-red-600 text-white border border-white/10 flex items-center justify-center transition-colors shadow-md cursor-pointer"
+                title="حذف الشعار"
+                aria-label={`حذف شعار ${clientDisplayName}`}
+                data-client-id={client.id}
+                data-name={clientDisplayName}
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Client Logo Image -->
+            <img
+              src={client.logo}
+              alt={clientDisplayName}
+              width={client.width}
+              height={client.height}
+              class={`client-logo max-h-14 sm:max-h-16 w-auto max-w-[90px] sm:max-w-[140px] object-contain select-none pointer-events-none ${client.isBadge ? 'client-logo-badge' : ''}`}
+              loading="lazy"
+              decoding="async"
+            />
+
+            <!-- Subtle hover sector indicator -->
+            <div
+              class="pointer-events-none absolute bottom-2 inset-x-2 text-center opacity-0 group-hover:opacity-100 transition-all duration-200 translate-y-1 group-hover:translate-y-0"
+              aria-hidden="true"
+            >
+              <span class="client-sector-text text-[10px] font-semibold text-primary tracking-wide block truncate">
+                {client.sector}
+              </span>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </Container>
+
+  <!-- Admin Modal for Add/Edit -->
+  <ClientAdminModal />
+</section>
+
+<style>
+  /* Ambient radial gradient glow */
+  .clients-ambient-glow {
+    background: radial-gradient(
+      ellipse 60% 50% at 50% 50%,
+      rgba(109, 64, 219, 0.08) 0%,
+      rgba(215, 255, 123, 0.03) 45%,
+      transparent 75%
+    );
+  }
+
+  :global([data-theme='dark']) .clients-ambient-glow {
+    background: radial-gradient(
+      ellipse 60% 50% at 50% 50%,
+      rgba(109, 64, 219, 0.14) 0%,
+      rgba(215, 255, 123, 0.04) 50%,
+      transparent 80%
+    );
+  }
+
+  /* Card smooth border & elevation transition */
+  .clients-card {
+    will-change: transform, border-color, box-shadow;
+  }
+
+  /* Logo Contrast & Clarity: Solid crisp dark in Light Mode */
+  .client-logo:not(.client-logo-badge) {
+    filter: brightness(0);
+    opacity: 0.85;
+    transition: transform var(--transition-base), opacity var(--transition-base), filter var(--transition-base);
+  }
+
+  /* Emblem / Badge Logos: Preserve internal dark circle & crisp white branding */
+  .client-logo-badge {
+    filter: none;
+    opacity: 0.9;
+    transition: transform var(--transition-base), opacity var(--transition-base), filter var(--transition-base);
+  }
+
+  .clients-card:hover .client-logo {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+
+  /* In Dark Mode (controlled by data-theme="dark"): Pure solid white logos */
+  :global([data-theme='dark']) .client-logo:not(.client-logo-badge) {
+    filter: brightness(0) invert(1);
+    opacity: 0.88;
+  }
+
+  :global([data-theme='dark']) .client-logo-badge {
+    filter: brightness(1.1) contrast(1.15);
+    opacity: 0.95;
+  }
+
+  :global([data-theme='dark']) .clients-card:hover .client-logo {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+</style>
+
+<!-- Client-Side Progressive Admin Script -->
+<script>
+  // @ts-nocheck
+  import { optimizeImageToWebP } from '../../lib/utils/imageOptimizer.js';
+
+  (function initClientsAdmin() {
+    let currentAdminStatus = false;
+    let selectedOptimizedFile = null;
+
+    const adminBar = document.getElementById('clients-admin-bar');
+    const addTriggerBtn = document.getElementById('btn-add-client-trigger');
+    const modal = document.getElementById('client-admin-modal');
+    const modalBackdrop = document.getElementById('client-modal-backdrop');
+    const modalCloseBtn = document.getElementById('client-modal-close');
+    const modalCancelBtn = document.getElementById('client-modal-cancel');
+    const modalForm = document.getElementById('client-admin-form');
+    const modalTitle = document.getElementById('client-modal-title');
+    const modalSubtitle = document.getElementById('client-modal-subtitle');
+    const modalSubmitBtn = document.getElementById('client-modal-submit');
+    const modalSubmitText = document.getElementById('modal-submit-text');
+    const modalSubmitSpinner = document.getElementById('modal-submit-spinner');
+    const modalErrorBox = document.getElementById('modal-error-box');
+
+    const idInput = document.getElementById('client-modal-id');
+    const modeInput = document.getElementById('client-modal-mode');
+    const nameInput = document.getElementById('client-name-en');
+    const arNameInput = document.getElementById('client-name-ar');
+    const sectorArInput = document.getElementById('client-sector-ar');
+    const sectorEnInput = document.getElementById('client-sector-en');
+    const isBadgeInput = document.getElementById('client-is-badge');
+
+    const fileInput = document.getElementById('client-file-input');
+    const dropzone = document.getElementById('client-dropzone');
+    const dropzonePrompt = document.getElementById('dropzone-prompt');
+    const dropzonePreviewBox = document.getElementById('dropzone-preview-box');
+    const modalPreviewImg = document.getElementById('modal-preview-image');
+    const compressionStatsText = document.getElementById('compression-stats-text');
+    const previewContainer = document.getElementById('preview-card-container');
+    const previewToggleLight = document.getElementById('preview-toggle-light');
+    const previewToggleDark = document.getElementById('preview-toggle-dark');
+    const btnReselectImage = document.getElementById('btn-reselect-image');
+    const toast = document.getElementById('admin-toast');
+    const toastMessage = document.getElementById('toast-message');
+
+    // 1. Check Admin Session Status
+    async function checkAdminAuth() {
+      try {
+        const res = await fetch('/api/admin/auth-status/', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.isAdmin) {
+          activateAdminMode();
+        }
+      } catch {
+        // Silently ignore: visitor is unauthenticated
+      }
+    }
+
+    function activateAdminMode() {
+      currentAdminStatus = true;
+      if (adminBar) {
+        adminBar.classList.remove('hidden');
+        adminBar.classList.add('flex');
+      }
+
+      document.querySelectorAll('.admin-card-actions').forEach((el) => {
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      });
+
+      bindCardActions();
+    }
+
+    // 2. Toast Notification Helper
+    function showToast(msg, isSuccess = true) {
+      if (!toast || !toastMessage) return;
+      toastMessage.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+      }, 3500);
+    }
+
+    // 3. Modal Opening & Closing
+    function openModal(mode = 'create', data = {}) {
+      if (!modal) return;
+      modeInput.value = mode;
+      modalErrorBox.classList.add('hidden');
+      modalErrorBox.textContent = '';
+      selectedOptimizedFile = null;
+
+      if (mode === 'create') {
+        modalTitle.textContent = 'إضافة شريك جديد';
+        modalSubtitle.textContent = 'رفع شعار العميل الجديد وضبط بياناته في الموقع';
+        modalSubmitText.textContent = 'إضافة الشعار';
+        idInput.value = '';
+        modalForm.reset();
+        resetDropzone();
+      } else {
+        modalTitle.textContent = 'تعديل أو تبديل الشعار';
+        modalSubtitle.textContent = `تعديل بيانات أو استبدال شعار: ${data.arName || data.name}`;
+        modalSubmitText.textContent = 'حفظ التعديلات';
+        idInput.value = data.id || '';
+        arNameInput.value = data.arName || '';
+        nameInput.value = data.name || '';
+        sectorArInput.value = data.sectorAr || '';
+        sectorEnInput.value = data.sectorEn || '';
+        isBadgeInput.checked = data.isBadge === 'true' || data.isBadge === true;
+
+        if (data.logoUrl) {
+          showImagePreview(data.logoUrl, 'الشعار الحالي (يمكنك اختيار صورة بديلة لاستبداله)');
+        } else {
+          resetDropzone();
+        }
+      }
+
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      modal.classList.add('opacity-100');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      if (!modal) return;
+      modal.classList.remove('opacity-100');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      document.body.style.overflow = '';
+      selectedOptimizedFile = null;
+    }
+
+    function resetDropzone() {
+      if (dropzonePrompt) dropzonePrompt.classList.remove('hidden');
+      if (dropzonePreviewBox) dropzonePreviewBox.classList.add('hidden');
+      if (fileInput) fileInput.value = '';
+      selectedOptimizedFile = null;
+    }
+
+    function showImagePreview(src, statsText = 'تم تحويل الشعار إلى WebP وضغطه بنجاح') {
+      if (!dropzonePrompt || !dropzonePreviewBox || !modalPreviewImg) return;
+      dropzonePrompt.classList.add('hidden');
+      dropzonePreviewBox.classList.remove('hidden');
+      modalPreviewImg.src = src;
+      if (compressionStatsText) compressionStatsText.textContent = statsText;
+    }
+
+    // 4. Client-Side WebP Processing with imageOptimizer.js
+    async function handleFileSelected(file) {
+      if (!file) return;
+
+      try {
+        if (dropzonePrompt) {
+          dropzonePrompt.innerHTML = `
+            <div class="animate-spin w-8 h-8 border-3 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
+            <p class="text-xs text-primary font-bold">جاري تحويل وضغط الصورة إلى WebP...</p>
+          `;
+        }
+
+        // Invoke Standalone Image Optimizer Module
+        const optimized = await optimizeImageToWebP(file, {
+          maxWidth: 800,
+          maxHeight: 800,
+          quality: 0.85,
+        });
+
+        selectedOptimizedFile = optimized.file;
+
+        const sizeOriginalKb = (optimized.originalSize / 1024).toFixed(0);
+        const sizeOptimizedKb = (optimized.optimizedSize / 1024).toFixed(0);
+        const statsMsg = `تم التحويل إلى WebP: ${sizeOriginalKb}KB ➔ ${sizeOptimizedKb}KB (وفر ${optimized.savingsPercent}%)`;
+
+        showImagePreview(optimized.previewUrl, statsMsg);
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'حدث خطأ أثناء معالجة الصورة.');
+        resetDropzone();
+      }
+    }
+
+    // Dropzone Events
+    if (dropzone && fileInput) {
+      dropzone.addEventListener('click', (e) => {
+        if (e.target === previewToggleLight || e.target === previewToggleDark) return;
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files[0]) {
+          handleFileSelected(fileInput.files[0]);
+        }
+      });
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-primary', 'bg-primary/5');
+      });
+
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-primary', 'bg-primary/5');
+      });
+
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-primary', 'bg-primary/5');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileSelected(e.dataTransfer.files[0]);
+        }
+      });
+
+      if (btnReselectImage) {
+        btnReselectImage.addEventListener('click', (e) => {
+          e.stopPropagation();
+          fileInput.click();
+        });
+      }
+    }
+
+    // Preview Theme Toggle (Light / Dark)
+    if (previewToggleLight && previewToggleDark && previewContainer && modalPreviewImg) {
+      previewToggleLight.addEventListener('click', (e) => {
+        e.stopPropagation();
+        previewContainer.className = 'w-48 h-24 rounded-xl border border-border/80 bg-white flex items-center justify-center p-3 transition-colors shadow-inner';
+        modalPreviewImg.className = isBadgeInput?.checked
+          ? 'max-h-16 max-w-full object-contain filter-none'
+          : 'max-h-16 max-w-full object-contain filter brightness-0';
+        previewToggleLight.classList.add('text-foreground', 'bg-neutral-100', 'dark:bg-neutral-800');
+        previewToggleDark.classList.remove('text-foreground', 'bg-neutral-100', 'dark:bg-neutral-800');
+      });
+
+      previewToggleDark.addEventListener('click', (e) => {
+        e.stopPropagation();
+        previewContainer.className = 'w-48 h-24 rounded-xl border border-neutral-700 bg-neutral-900 flex items-center justify-center p-3 transition-colors shadow-inner';
+        modalPreviewImg.className = isBadgeInput?.checked
+          ? 'max-h-16 max-w-full object-contain filter brightness-110 contrast-125'
+          : 'max-h-16 max-w-full object-contain filter brightness-0 invert';
+        previewToggleDark.classList.add('text-foreground', 'bg-neutral-100', 'dark:bg-neutral-800');
+        previewToggleLight.classList.remove('text-foreground', 'bg-neutral-100', 'dark:bg-neutral-800');
+      });
+    }
+
+    // 5. Form Submission (Create or Update)
+    if (modalForm) {
+      modalForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mode = modeInput.value;
+        const clientId = idInput.value;
+
+        if (mode === 'create' && !selectedOptimizedFile) {
+          modalErrorBox.textContent = 'يُرجى اختيار صورة الشعار للرفع أولاً.';
+          modalErrorBox.classList.remove('hidden');
+          return;
+        }
+
+        modalSubmitBtn.disabled = true;
+        modalSubmitSpinner.classList.remove('hidden');
+        modalSubmitText.textContent = 'جاري الحفظ والرفع...';
+        modalErrorBox.classList.add('hidden');
+
+        try {
+          const formData = new FormData();
+          formData.append('arName', arNameInput.value.trim());
+          formData.append('name', nameInput.value.trim());
+          formData.append('sectorAr', sectorArInput.value.trim());
+          formData.append('sectorEn', sectorEnInput.value.trim());
+          formData.append('isBadge', isBadgeInput.checked ? 'true' : 'false');
+
+          if (selectedOptimizedFile) {
+            formData.append('file', selectedOptimizedFile);
+          }
+
+          const endpoint = mode === 'create' ? '/api/admin/clients/' : `/api/admin/clients/${clientId}/`;
+          const method = mode === 'create' ? 'POST' : 'PUT';
+
+          const res = await fetch(endpoint, {
+            method,
+            body: formData,
+            credentials: 'same-origin',
+          });
+
+          const result = await res.json();
+
+          if (!res.ok || !result.success) {
+            throw new Error(result.error || 'فشلت معالجة الطلب.');
+          }
+
+          showToast(mode === 'create' ? 'تمت إضافة الشعار بنجاح!' : 'تم تحديث بيانات الشعار بنجاح!');
+          closeModal();
+
+          // Refresh the page smoothly or update card in place
+          setTimeout(() => {
+            window.location.reload();
+          }, 800);
+        } catch (err) {
+          modalErrorBox.textContent = err instanceof Error ? err.message : 'حدث خطأ غير متوقع.';
+          modalErrorBox.classList.remove('hidden');
+        } finally {
+          modalSubmitBtn.disabled = false;
+          modalSubmitSpinner.classList.add('hidden');
+          modalSubmitText.textContent = mode === 'create' ? 'إضافة الشعار' : 'حفظ التعديلات';
+        }
+      });
+    }
+
+    // 6. Delete Action Handler
+    function bindCardActions() {
+      // Edit buttons
+      document.querySelectorAll('.btn-edit-client').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const card = btn.closest('.clients-card');
+          if (!card) return;
+
+          openModal('edit', {
+            id: card.getAttribute('data-client-id'),
+            name: card.getAttribute('data-name'),
+            arName: card.getAttribute('data-ar-name'),
+            sectorAr: card.getAttribute('data-sector-ar'),
+            sectorEn: card.getAttribute('data-sector-en'),
+            isBadge: card.getAttribute('data-is-badge'),
+            logoUrl: card.getAttribute('data-logo-url'),
+          });
+        });
+      });
+
+      // Delete buttons
+      document.querySelectorAll('.btn-delete-client').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const card = btn.closest('.clients-card');
+          const clientId = btn.getAttribute('data-client-id');
+          const clientName = btn.getAttribute('data-name') || 'هذا العميل';
+
+          if (!confirm(`هل أنت متأكد من حذف شعار (${clientName}) نهائياً من الموقع؟`)) {
+            return;
+          }
+
+          try {
+            btn.setAttribute('disabled', 'true');
+            btn.innerHTML = `<svg class="animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>`;
+
+            const res = await fetch(`/api/admin/clients/${clientId}/`, {
+              method: 'DELETE',
+              credentials: 'same-origin',
+            });
+
+            const result = await res.json();
+            if (!res.ok || !result.success) {
+              throw new Error(result.error || 'فشل حذف الشعار.');
+            }
+
+            if (card) {
+              card.style.transition = 'all 0.4s ease';
+              card.style.opacity = '0';
+              card.style.transform = 'scale(0.8)';
+              setTimeout(() => card.remove(), 400);
+            }
+
+            showToast(`تم حذف شعار (${clientName}) بنجاح`);
+          } catch (err) {
+            alert(err instanceof Error ? err.message : 'حدث خطأ أثناء الحذف.');
+            btn.removeAttribute('disabled');
+            btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>`;
+          }
+        });
+      });
+    }
+
+    // Add Partner Button Trigger
+    if (addTriggerBtn) {
+      addTriggerBtn.addEventListener('click', () => openModal('create'));
+    }
+
+    // Modal Close Listeners
+    if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+    if (modalCancelBtn) modalCancelBtn.addEventListener('click', closeModal);
+    if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal && !modal.classList.contains('opacity-0')) {
+        closeModal();
+      }
+    });
+
+    // Run Auth Verification on Load
+    checkAdminAuth();
+  })();
+</script>

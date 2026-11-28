@@ -1,0 +1,800 @@
+---
+/**
+ * TennisBallScrollAnimation.astro
+ *
+ * Cinematic multi-stage scroll animation controller for the Nroma Tennis Ball.
+ * Orchestrates a continuous creative journey across the entire home page:
+ * 1. Hero floating origin ->
+ * 2. Approach Nroma Tennis Racket ->
+ * 3. String-Bed Collision, Elastic Compression & Racket Recoil ->
+ * 4. Natural Rebound Arc across viewport ->
+ * 5. Overhead alignment & vertical drop into Services Transparent Tube ->
+ * 6. Settling atop the 3-ball stack.
+ *
+ * Built with Astro-native vanilla TypeScript.
+ * Zero external libraries (No GSAP, No Framer Motion, No React).
+ * Hardware-accelerated GPU transforms with 0 layout thrashing.
+ */
+---
+
+<!-- Scroll-driven tennis ball overlay (decorative, non-interactive) -->
+<div
+  id="scroll-ball-overlay"
+  class="fixed top-0 left-0 pointer-events-none select-none"
+  style="z-index: 40; opacity: 0;"
+  aria-hidden="true"
+  role="presentation"
+>
+  <img
+    src="/images/hero/brand-icon-7.webp"
+    alt=""
+    width="500"
+    height="500"
+    class="w-full h-auto object-contain transform-gpu"
+    draggable="false"
+    loading="eager"
+  />
+</div>
+
+<style>
+  /* Hide all hero slide balls when the overlay is animating */
+  :global(.hero-ball-hidden .floating-brand-asset img) {
+    opacity: 0 !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Overlay isolation — zero layout/paint interference with permanent GPU compositor layer */
+  #scroll-ball-overlay {
+    contain: layout style;
+    isolation: isolate;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+</style>
+
+<script>
+  /**
+   * Ultra-smooth multi-stage scroll animation controller.
+   * Deeply optimized for 60/120fps fluid scrolling with zero layout thrashing.
+   */
+  let cleanupScrollAnimation: (() => void) | null = null;
+
+  function initScrollBallAnimation() {
+    // Teardown any previous instance (Astro View Transitions)
+    if (cleanupScrollAnimation) {
+      cleanupScrollAnimation();
+      cleanupScrollAnimation = null;
+    }
+
+    // ─── Preflight Checks ───
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionQuery.matches) return;
+
+    const overlay = document.getElementById('scroll-ball-overlay') as HTMLElement | null;
+    if (!overlay) return;
+
+    const heroSection = document.getElementById('js-header');
+    const introSection = document.getElementById('about-intro');
+    const servicesSection = document.getElementById('home-services');
+    if (!heroSection || !introSection) return;
+
+    // Helper: locate whichever racket target is currently visible in active layout
+    function getActiveRacket(): {
+      target: HTMLElement;
+      img: HTMLImageElement | null;
+      stringBed: HTMLElement | null;
+      impactRing: HTMLElement | null;
+    } | null {
+      const targets = introSection!.querySelectorAll<HTMLElement>('[data-racket-target]');
+      for (const el of targets) {
+        if (el.offsetParent !== null) {
+          return {
+            target: el,
+            img: el.querySelector('img'),
+            stringBed: el.querySelector<HTMLElement>('[data-string-bed]'),
+            impactRing: el.querySelector<HTMLElement>('[data-racket-impact-ring]'),
+          };
+        }
+      }
+      return targets[0] ? {
+        target: targets[0],
+        img: targets[0].querySelector('img'),
+        stringBed: targets[0].querySelector<HTMLElement>('[data-string-bed]'),
+        impactRing: targets[0].querySelector<HTMLElement>('[data-racket-impact-ring]'),
+      } : null;
+    }
+
+    // Helper: locate whichever tube target is currently visible in Services layout
+    function getActiveTube(): { target: HTMLElement; img: HTMLImageElement | null } | null {
+      if (!servicesSection) return null;
+      const targets = servicesSection.querySelectorAll<HTMLElement>('[data-tube-target]');
+      for (const el of targets) {
+        if (el.offsetParent !== null) {
+          return { target: el, img: el.querySelector('img') };
+        }
+      }
+      return targets[0] ? { target: targets[0], img: targets[0].querySelector('img') } : null;
+    }
+
+    if (!getActiveRacket()) return;
+
+    // ─── Smoothing Configuration ───
+    // Responsive smoothing: mobile touch screens need faster response (35ms) to match finger physics,
+    // while desktop mouse wheels benefit from softer damping (90ms).
+    let smoothingTau = 90;
+    const CONVERGENCE_EPSILON = 0.0003;
+
+    // ─── Cached DOM References ───
+    let cachedTubeEl: HTMLElement | null = null;
+    let cachedRacketEl: HTMLElement | null = null;
+    let cachedRacketImg: HTMLImageElement | null = null;
+    let cachedImpactRing: HTMLElement | null = null;
+    let isDesktopLayout = false;
+    let isMobile = false;
+
+    // ─── Geometry & Waypoint State ───
+    let ballSize = 0;
+    let startDocX = 0;
+    let startDocY = 0;
+
+    // Waypoint 1: AgencyIntro Tennis Racket String Bed
+    let racketDocX = 0;
+    let racketDocY = 0;
+    let racketScale = 0.68;
+    let racketArrivalRot = 45;
+    let cpDocX1 = 0;
+    let cpDocY1 = 0;
+
+    // Waypoint 2 & 3: Services Tube
+    let tubeCenterRatio = 0.506;
+    let tubeDocX = 0;
+    let tubeDocTop = 0;
+    let tubeWidth = 0;
+    let tubeHeight = 0;
+    let tubeBallPx = 0;
+    let targetTubeScale = 0.38;
+    let tubeMinDropY = 88;
+    let tubeIdealDropOffset = 0;
+    let tubeSettleOffset = 0;
+    let tubeFlyRotation = 0;
+    let finalRotation = 0;
+    let rotationSign2 = 1;
+
+    // Scroll Milestones
+    let scrollStart = 0;
+    let scrollRacketArrival = 0;
+    let scrollRacketRebound = 0;
+    let scrollTubeApproach = 0;
+    let scrollTubeSettle = 0;
+    let cullScrollY = 0;
+
+    // Normalized progress phase markers
+    let p1 = 0.36;          // String bed contact
+    let p1_rebound = 0.46;  // String bed release / start of rebound launch
+    let p2 = 0.82;          // Arrival over tube opening
+    let p3 = 1.0;           // Settled inside tube
+
+    let measured = false;
+
+    // ─── Interpolation State ───
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let isLoopRunning = false;
+    let rafId: number | null = null;
+    let lastFrameTime = 0;
+
+    // ─── Guarded Style Cache (Zero Redundant DOM Writes) ───
+    let isHeroBallHidden = false;
+    let isOverlayHidden = false;
+    let currentOpacity = -1;
+    let currentWillChange = '';
+    let currentFilter = '';
+    let currentTransform = '';
+    let isRacketImpactActive = false;
+
+    function setHeroBallHidden(hide: boolean): void {
+      if (isHeroBallHidden !== hide) {
+        isHeroBallHidden = hide;
+        if (hide) {
+          heroSection!.classList.add('hero-ball-hidden');
+        } else {
+          heroSection!.classList.remove('hero-ball-hidden');
+        }
+      }
+    }
+
+    function setOverlayDisplay(show: boolean): void {
+      if (show && isOverlayHidden) {
+        overlay!.style.display = '';
+        isOverlayHidden = false;
+      } else if (!show && !isOverlayHidden) {
+        overlay!.style.display = 'none';
+        isOverlayHidden = true;
+      }
+    }
+
+    function setOverlayOpacity(val: number): void {
+      if (currentOpacity !== val) {
+        overlay!.style.opacity = String(val);
+        currentOpacity = val;
+      }
+    }
+
+    function setWillChange(val: string): void {
+      const targetVal = !isDesktopLayout
+        ? (val.includes('transform') ? 'transform' : '')
+        : val;
+      if (currentWillChange !== targetVal) {
+        overlay!.style.willChange = targetVal;
+        currentWillChange = targetVal;
+      }
+    }
+
+    function setFilter(val: string): void {
+      if (!isDesktopLayout) {
+        if (currentFilter !== '') {
+          overlay!.style.filter = '';
+          currentFilter = '';
+        }
+        return;
+      }
+      if (currentFilter !== val) {
+        overlay!.style.filter = val;
+        currentFilter = val;
+      }
+    }
+
+    function resetRacketImpact(): void {
+      if (isRacketImpactActive) {
+        isRacketImpactActive = false;
+        if (cachedRacketImg) {
+          cachedRacketImg.style.transform = '';
+        }
+        if (cachedImpactRing) {
+          cachedImpactRing.style.opacity = '0';
+          cachedImpactRing.style.transform = 'scale(0)';
+        }
+      }
+    }
+
+    /**
+     * Measure document-relative positions of Hero ball, AgencyIntro racket string bed, and Services tube.
+     * Batched measurement phase (only runs on boot and debounced resize).
+     */
+    function measureGeometry(): void {
+      const scrollY = window.scrollY;
+
+      const ballContainer = heroSection!.querySelector('.floating-brand-asset') as HTMLElement | null;
+      if (!ballContainer) return;
+
+      const activeRacket = getActiveRacket();
+      if (!activeRacket) return;
+
+      const ballRect = ballContainer.getBoundingClientRect();
+      cachedRacketEl = activeRacket.img || activeRacket.target;
+      cachedRacketImg = activeRacket.img;
+      cachedImpactRing = activeRacket.impactRing;
+      const racketRect = cachedRacketEl.getBoundingClientRect();
+
+      if (ballRect.width === 0 || racketRect.width === 0) return;
+
+      ballSize = ballRect.width;
+
+      // 1. Hero Ball Origin (document coords)
+      startDocX = ballRect.left + ballRect.width / 2;
+      startDocY = ballRect.top + scrollY + ballRect.height / 2;
+
+      // 2. AgencyIntro Racket String-Bed Target (Sweet Spot)
+      if (activeRacket.stringBed) {
+        const sbRect = activeRacket.stringBed.getBoundingClientRect();
+        racketDocX = sbRect.left + sbRect.width / 2;
+        racketDocY = sbRect.top + scrollY + sbRect.height / 2;
+      } else {
+        // Fallback exact sweet spot (70.3% X, 37.5% Y)
+        racketDocX = racketRect.left + racketRect.width * 0.703;
+        racketDocY = racketRect.top + scrollY + racketRect.height * 0.375;
+      }
+
+      // Proportional ball scale when contacting the racket
+      const targetRacketBallPx = Math.min(112, Math.max(52, racketRect.width * 0.22));
+      racketScale = targetRacketBallPx / ballSize;
+
+      isMobile = window.innerWidth < 768;
+      isDesktopLayout = window.innerWidth >= 768;
+      smoothingTau = isDesktopLayout ? 90 : 35;
+      const isRtl = document.documentElement.dir === 'rtl';
+      tubeCenterRatio = isRtl ? 0.520 : 0.480;
+
+      // 3. Scroll Milestones for Stage 1 (Hero -> Racket String Bed)
+      const heroTop = heroSection!.offsetTop;
+      const heroHeight = heroSection!.offsetHeight;
+      scrollStart = heroTop + 15;
+
+      const racketArrivalVpY = window.innerHeight * (isMobile ? 0.32 : 0.36);
+      const racketArrivalScroll = racketDocY - racketArrivalVpY;
+      const minStage1Dist = isMobile ? 420 : 560;
+      scrollRacketArrival = Math.max(heroTop + heroHeight * 0.75, racketArrivalScroll);
+      if (scrollRacketArrival - scrollStart < minStage1Dist) {
+        scrollRacketArrival = scrollStart + minStage1Dist;
+      }
+
+      // String Bed Impact & Recoil window (dwell distance)
+      const impactDist = isMobile ? 130 : 180;
+      scrollRacketRebound = scrollRacketArrival + impactDist;
+
+      // 4. Arc 1 Parabolic Curve (Hero -> Racket String Bed)
+      const dx1 = racketDocX - startDocX;
+      const dy1 = racketDocY - startDocY;
+      const desiredMidVpY1 = window.innerHeight * (isMobile ? 0.46 : 0.52);
+      const midScrollY1 = (scrollStart + scrollRacketArrival) / 2;
+      const desiredMidDocY1 = desiredMidVpY1 + midScrollY1;
+      cpDocY1 = 2 * desiredMidDocY1 - 0.5 * (startDocY + racketDocY);
+      cpDocX1 = startDocX + dx1 * 0.50;
+
+      // Natural flight rotation for Arc 1
+      const dist1 = Math.sqrt(dx1 * dx1 + dy1 * dy1);
+      const rotSign1 = dx1 > 0 ? 1 : -1;
+      const naturalRot1 = Math.min(0.70, (dist1 / (Math.PI * ballSize)) * 0.45);
+      racketArrivalRot = naturalRot1 * 360 * rotSign1;
+
+      // 5. Services Tube Target (Precalculate static geometry)
+      const activeTube = getActiveTube();
+      if (activeTube && servicesSection) {
+        cachedTubeEl = activeTube.img || activeTube.target;
+        const tubeRect = cachedTubeEl.getBoundingClientRect();
+        
+        tubeWidth = tubeRect.width;
+        tubeHeight = tubeRect.height;
+        tubeDocX = tubeRect.left + tubeWidth * tubeCenterRatio;
+        tubeDocTop = tubeRect.top + scrollY;
+        
+        tubeBallPx = tubeWidth * 0.404;
+        targetTubeScale = tubeBallPx / ballSize;
+        tubeMinDropY = 88 + (tubeBallPx * 0.45);
+        tubeIdealDropOffset = (tubeHeight * 0.077) - (tubeBallPx * 0.69);
+        tubeSettleOffset = tubeHeight * 0.300;
+
+        const servicesTop = servicesSection.offsetTop;
+        const approachScroll = servicesTop - window.innerHeight * (isMobile ? 0.20 : 0.25);
+        const minStage2Dist = isMobile ? 420 : 580;
+        scrollTubeApproach = Math.max(scrollRacketRebound + minStage2Dist, approachScroll);
+
+        const descentDist = isMobile ? 260 : 360;
+        scrollTubeSettle = scrollTubeApproach + descentDist;
+
+        rotationSign2 = isRtl ? -1 : 1;
+        tubeFlyRotation = 220 * rotationSign2;
+        finalRotation = racketArrivalRot + tubeFlyRotation + (25 * rotationSign2);
+
+        cullScrollY = servicesSection.offsetTop + servicesSection.offsetHeight + 150;
+      } else {
+        cachedTubeEl = null;
+        scrollTubeApproach = scrollRacketRebound + 700;
+        scrollTubeSettle = scrollTubeApproach + 300;
+        cullScrollY = introSection!.offsetTop + introSection!.offsetHeight + 100;
+      }
+
+      // Compute normalized progress milestones across the full journey
+      const totalDist = Math.max(1, scrollTubeSettle - scrollStart);
+      p1 = (scrollRacketArrival - scrollStart) / totalDist;
+      p1_rebound = (scrollRacketRebound - scrollStart) / totalDist;
+      p2 = (scrollTubeApproach - scrollStart) / totalDist;
+      p3 = 1.0;
+
+      // Size overlay element
+      overlay!.style.width = ballSize + 'px';
+      overlay!.style.height = ballSize + 'px';
+
+      measured = true;
+    }
+
+    // ─── Mathematical Utilities ───
+
+    function quadBezier(t: number, p0: number, p1: number, p2: number): number {
+      const mt = 1 - t;
+      return mt * mt * p0 + 2 * mt * t * p1 + t * t * p2;
+    }
+
+    function smoothstep(t: number): number {
+      const clamped = Math.min(Math.max(t, 0), 1);
+      return clamped * clamped * (3 - 2 * clamped);
+    }
+
+    // ─── Frame Renderer (GPU-Only, Batched Layout Reads Before Writes) ───
+
+    function renderFrame(p: number, scrollY: number): void {
+      // Stage 0: Scrolled far below Services — cull
+      if (scrollY > cullScrollY) {
+        setOverlayDisplay(false);
+        resetRacketImpact();
+        return;
+      }
+      setOverlayDisplay(true);
+
+      // Stage 1: At rest in Hero — original floating ball active, overlay hidden
+      if (p <= 0.001) {
+        setOverlayOpacity(0);
+        setWillChange('');
+        setHeroBallHidden(false);
+        resetRacketImpact();
+        return;
+      }
+
+      setOverlayOpacity(1);
+      setHeroBallHidden(true);
+
+      // ─── Batch Phase: Read Geometry (Only when entering flight to tube) ───
+      let tubeVpX = tubeDocX;
+      let tubeDropStartY = 0;
+      let tubeSettleVpY = 0;
+
+      if (p >= p1_rebound && cachedTubeEl) {
+        if (isDesktopLayout) {
+          // Desktop tube is sticky top-36 (144px). Read single cached element rect before any writes
+          const tubeRect = cachedTubeEl.getBoundingClientRect();
+          tubeVpX = tubeRect.left + tubeWidth * tubeCenterRatio;
+          const tubeRimVpY = tubeRect.top + tubeHeight * 0.077;
+          tubeDropStartY = Math.max(tubeMinDropY, tubeRimVpY - (tubeBallPx * 0.69));
+          tubeSettleVpY = tubeRect.top + tubeHeight * 0.300;
+        } else {
+          // Mobile tube is in natural document flow. Pure arithmetic (Zero getBoundingClientRect layout calls!)
+          const tubeVpTop = tubeDocTop - scrollY;
+          tubeDropStartY = Math.max(tubeMinDropY, tubeVpTop + tubeIdealDropOffset);
+          tubeSettleVpY = tubeVpTop + tubeSettleOffset;
+        }
+      }
+
+      let vpX: number;
+      let vpY: number;
+      let scale = 1.0;
+      let rotation = 0;
+
+      if (p < p1) {
+        // ─── Segment 1: Hero to AgencyIntro Racket String Bed ───
+        setFilter('');
+        setWillChange('transform');
+        resetRacketImpact();
+
+        const segP = p / p1;
+        const eased = smoothstep(segP);
+
+        const docX = quadBezier(eased, startDocX, cpDocX1, racketDocX);
+        const docY = quadBezier(eased, startDocY, cpDocY1, racketDocY);
+        vpX = docX;
+        vpY = docY - scrollY;
+        scale = 1 - eased * (1 - racketScale);
+        rotation = eased * racketArrivalRot;
+
+      } else if (p >= p1 && p < p1_rebound) {
+        // ─── Segment 2: String Bed Collision, Impact Squish & Racket Recoil ───
+        setFilter('');
+        setWillChange('transform');
+        isRacketImpactActive = true;
+
+        const u = (p - p1) / (p1_rebound - p1);
+        const impactPulse = Math.sin(Math.PI * u); // 0 -> 1 -> 0 peak at 0.5
+
+        // Subtle elastic string bed depression (4-7px along string normal)
+        const isRtl = document.documentElement.dir === 'rtl';
+        const normX = isRtl ? -0.4 : 0.4;
+        const normY = 0.9;
+        const depression = impactPulse * (isMobile ? 4 : 7);
+
+        vpX = racketDocX + normX * depression;
+        vpY = racketDocY - scrollY + normY * depression;
+
+        // Realistic ball compression (squash on impact)
+        const squish = impactPulse * 0.16;
+        scale = racketScale * (1 - squish * 0.6);
+        rotation = racketArrivalRot + (u * 12 * (isRtl ? -1 : 1));
+
+        // Racket recoil response: subtle backward translation & micro-rotation
+        if (cachedRacketImg) {
+          const recoilX = (isRtl ? 1 : -1) * (impactPulse * (isMobile ? 2.5 : 4.5));
+          const recoilY = impactPulse * (isMobile ? 1.5 : 3.0);
+          const recoilRot = (isRtl ? -1 : 1) * (impactPulse * 1.2);
+          cachedRacketImg.style.transform = `translate3d(${recoilX.toFixed(1)}px, ${recoilY.toFixed(1)}px, 0) rotate(${recoilRot.toFixed(1)}deg)`;
+        }
+
+        // String bed impact ripple ring (pure scale & opacity, 0 reflow)
+        if (cachedImpactRing) {
+          const ringScale = (0.3 + u * 1.7).toFixed(2);
+          const ringOpacity = (impactPulse * 0.75).toFixed(2);
+          cachedImpactRing.style.transform = `scale(${ringScale})`;
+          cachedImpactRing.style.opacity = ringOpacity;
+        }
+
+      } else if (p >= p1_rebound && p < p2) {
+        // ─── Segment 3: Rebound Launch off Strings -> Arcing toward Services Tube ───
+        setFilter('');
+        setWillChange('transform');
+        resetRacketImpact();
+
+        const segP = (p - p1_rebound) / (p2 - p1_rebound);
+        const eased = smoothstep(segP);
+
+        const startVpX = racketDocX;
+        const startVpY = racketDocY - scrollRacketRebound;
+        const destVpX = tubeVpX;
+        const destVpY = tubeDropStartY;
+
+        // Dynamic rebound arc: bows outward from the racket before descending into tube
+        const isRtl = document.documentElement.dir === 'rtl';
+        const lateralKick = (isRtl ? -1 : 1) * (isMobile ? 25 : 55);
+        const cpVpX = ((startVpX + destVpX) / 2) + lateralKick;
+        const cpVpY = Math.min(startVpY, destVpY) - (isMobile ? 55 : 85);
+
+        vpX = quadBezier(eased, startVpX, cpVpX, destVpX);
+        vpY = quadBezier(eased, startVpY, cpVpY, destVpY);
+        scale = racketScale + eased * (targetTubeScale - racketScale);
+        rotation = racketArrivalRot + eased * tubeFlyRotation;
+
+      } else if (p >= p2 && p < p3) {
+        // ─── Segment 4: Entering Tube Opening & Pure Vertical Descent ───
+        setWillChange('transform');
+        resetRacketImpact();
+
+        const segP = (p - p2) / (p3 - p2);
+        const eased = smoothstep(segP);
+
+        vpX = tubeVpX;
+        vpY = tubeDropStartY + eased * (tubeSettleVpY - tubeDropStartY);
+        scale = targetTubeScale;
+
+        if (isDesktopLayout) {
+          const blurAmount = (eased * 0.45).toFixed(2);
+          setFilter(parseFloat(blurAmount) > 0.1 ? `blur(${blurAmount}px)` : '');
+        } else {
+          setFilter('');
+        }
+
+        const arrivalRot = racketArrivalRot + tubeFlyRotation;
+        rotation = arrivalRot + eased * (finalRotation - arrivalRot);
+
+      } else {
+        // ─── Segment 5: Settled Inside Tube (Completing 3-Ball Stack) ───
+        setWillChange('');
+        resetRacketImpact();
+
+        if (isDesktopLayout) {
+          setFilter('blur(0.45px)');
+        } else {
+          setFilter('');
+        }
+        vpX = tubeVpX;
+        vpY = tubeSettleVpY;
+        scale = targetTubeScale;
+        rotation = finalRotation;
+      }
+
+      // ─── Write Phase: Single Batched Transform Write ───
+      const translateX = vpX - ballSize / 2;
+      const translateY = vpY - ballSize / 2;
+      const newTransform = `translate3d(${translateX.toFixed(1)}px, ${translateY.toFixed(1)}px, 0) rotate(${rotation.toFixed(1)}deg) scale(${scale.toFixed(4)})`;
+
+      if (currentTransform !== newTransform) {
+        overlay!.style.transform = newTransform;
+        currentTransform = newTransform;
+      }
+    }
+
+    // ─── Time-Based Damped Interpolation Loop (Scrubbing) ───
+
+    function animationLoop(now: number): void {
+      if (!measured) {
+        isLoopRunning = false;
+        rafId = null;
+        return;
+      }
+
+      const dt = Math.min(Math.max(now - lastFrameTime, 1), 64);
+      lastFrameTime = now;
+
+      // Frame-rate independent exponential smoothing (fast-response on touch, buttery on wheel)
+      const alpha = 1 - Math.exp(-dt / smoothingTau);
+      const diff = targetProgress - currentProgress;
+
+      if (Math.abs(diff) < CONVERGENCE_EPSILON) {
+        currentProgress = targetProgress;
+        renderFrame(currentProgress, window.scrollY);
+        isLoopRunning = false;
+        rafId = null;
+        return;
+      }
+
+      currentProgress += diff * alpha;
+      renderFrame(currentProgress, window.scrollY);
+
+      rafId = requestAnimationFrame(animationLoop);
+    }
+
+    // ─── Lightweight Scroll Event Handler ───
+
+    function onScroll(): void {
+      if (!measured) return;
+
+      const scrollY = window.scrollY;
+
+      if (scrollY <= scrollStart) {
+        targetProgress = 0;
+      } else if (scrollY >= scrollTubeSettle) {
+        targetProgress = 1;
+      } else {
+        targetProgress = (scrollY - scrollStart) / (scrollTubeSettle - scrollStart);
+      }
+
+      // If fully settled inside tube and continuing to scroll down, keep ball anchored without thrashing
+      if (currentProgress >= 0.999 && targetProgress === 1) {
+        if (scrollY > cullScrollY) {
+          setOverlayDisplay(false);
+          resetRacketImpact();
+          return;
+        }
+        if (!isLoopRunning) {
+          renderFrame(1, scrollY);
+        }
+        return;
+      }
+
+      // If at rest at top of Hero, do nothing
+      if (currentProgress <= 0.001 && targetProgress === 0) {
+        return;
+      }
+
+      // Wake up the interpolation loop
+      if (!isLoopRunning) {
+        isLoopRunning = true;
+        lastFrameTime = performance.now();
+        rafId = requestAnimationFrame(animationLoop);
+      }
+    }
+
+    // ─── Debounced Resize Handler with Mobile Address Bar Tolerance ───
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastW = window.innerWidth;
+    let lastH = window.innerHeight;
+
+    function onResize(): void {
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        overlay!.style.display = '';
+        isOverlayHidden = false;
+        measureGeometry();
+        onScroll();
+        renderFrame(currentProgress, window.scrollY);
+      }, 120);
+    }
+
+    function onWindowResize(): void {
+      // Tolerate mobile address bar collapsing (ignore vertical shifts < 60px)
+      if (window.innerWidth !== lastW || Math.abs(window.innerHeight - lastH) > 60) {
+        lastW = window.innerWidth;
+        lastH = window.innerHeight;
+        onResize();
+      }
+    }
+
+    // ─── Tab Visibility Listener (Zero Background CPU Drain) ───
+    function onVisibilityChange(): void {
+      if (document.hidden) {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        isLoopRunning = false;
+      } else if (measured) {
+        onScroll();
+      }
+    }
+
+    // ─── ResizeObserver for Dynamic Layout & Asset Shifts ───
+    let resizeObserver: ResizeObserver | null = null;
+    let roDebounce: ReturnType<typeof setTimeout> | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (roDebounce) clearTimeout(roDebounce);
+        roDebounce = setTimeout(() => {
+          measureGeometry();
+          onScroll();
+          renderFrame(currentProgress, window.scrollY);
+        }, 120);
+      });
+      resizeObserver.observe(heroSection);
+      resizeObserver.observe(introSection);
+      if (servicesSection) resizeObserver.observe(servicesSection);
+    }
+
+    // ─── Bootstrap ───
+    function bootstrap(): void {
+      measureGeometry();
+      const scrollY = window.scrollY;
+      if (scrollY <= scrollStart) {
+        targetProgress = 0;
+      } else if (scrollY >= scrollTubeSettle) {
+        targetProgress = 1;
+      } else {
+        targetProgress = (scrollY - scrollStart) / (scrollTubeSettle - scrollStart);
+      }
+      currentProgress = targetProgress;
+      renderFrame(currentProgress, scrollY);
+    }
+
+    const activeRacket = getActiveRacket();
+    const racketImg = activeRacket?.img;
+    const activeTube = getActiveTube();
+    const tubeImg = activeTube?.img;
+
+    let pendingImages = 0;
+    const checkImage = (img: HTMLImageElement | null | undefined) => {
+      if (img && !img.complete) {
+        pendingImages++;
+        img.addEventListener('load', () => {
+          pendingImages--;
+          if (pendingImages === 0) bootstrap();
+        }, { once: true });
+      }
+    };
+
+    checkImage(racketImg);
+    checkImage(tubeImg);
+
+    if (pendingImages === 0) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(bootstrap);
+      });
+    }
+
+    // Event listeners
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onWindowResize, { passive: true });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(onResize, 250);
+    });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    // ─── Cleanup ───
+    cleanupScrollAnimation = () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onWindowResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (resizeTimer) clearTimeout(resizeTimer);
+      if (roDebounce) clearTimeout(roDebounce);
+
+      resetRacketImpact();
+      overlay!.style.opacity = '0';
+      overlay!.style.transform = '';
+      overlay!.style.filter = '';
+      overlay!.style.willChange = '';
+      heroSection?.classList.remove('hero-ball-hidden');
+      measured = false;
+      isLoopRunning = false;
+      targetProgress = 0;
+      currentProgress = 0;
+      currentOpacity = -1;
+      currentWillChange = '';
+      currentFilter = '';
+      currentTransform = '';
+      isHeroBallHidden = false;
+      isOverlayHidden = false;
+    };
+  }
+
+  // Initialize on page load and Astro View Transitions
+  initScrollBallAnimation();
+  document.addEventListener('astro:after-swap', initScrollBallAnimation);
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanupScrollAnimation) {
+      cleanupScrollAnimation();
+      cleanupScrollAnimation = null;
+    }
+  });
+</script>

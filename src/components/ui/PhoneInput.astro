@@ -1,0 +1,375 @@
+---
+/**
+ * PhoneInput.astro
+ *
+ * Premium International Phone Number Input Component for Naroma Agency.
+ * Features:
+ * - Uses `intl-tel-input` library for full country flags, dial codes, search, and validation.
+ * - Defaults to Saudi Arabia (🇸🇦 +966) as requested.
+ * - Seamlessly integrates with Nroma light/dark theme design system.
+ * - Auto-formats and validates international phone numbers (E.164 standard).
+ * - Accessible, keyboard-friendly, and localized for AR (RTL) & EN (LTR).
+ */
+interface Props {
+  id?: string;
+  name?: string;
+  label?: string;
+  errorId?: string;
+  errorText?: string;
+  required?: boolean;
+  locale?: 'ar' | 'en';
+  placeholder?: string;
+  initialCountry?: string;
+  className?: string;
+}
+
+const {
+  id = 'form-phone-input',
+  name = 'phone',
+  label = 'رقم الجوال (واتساب)',
+  errorId = 'phone-error',
+  errorText = 'يُرجى إدخال رقم جوال صحيح بصيغة دولية صالحة.',
+  required = true,
+  locale = 'ar',
+  placeholder = '5X XXX XXXX',
+  initialCountry = 'sa',
+  className = '',
+} = Astro.props;
+---
+
+<div class:list={['phone-input-wrapper w-full', className]}>
+  {label && (
+    <label for={id} class="block text-xs sm:text-sm font-semibold text-foreground mb-1.5 sm:mb-2 text-start">
+      {label} {required && <span class="text-primary">*</span>}
+    </label>
+  )}
+
+  <div class="relative w-full" dir="ltr">
+    <input
+      type="tel"
+      id={id}
+      name={name}
+      required={required}
+      dir="ltr"
+      placeholder={placeholder}
+      class="phone-intl-input w-full px-4 py-2.5 sm:py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/60 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-start"
+      data-phone-input
+      data-initial-country={initialCountry}
+      data-locale={locale}
+      autocomplete="tel"
+    />
+  </div>
+
+  {errorId && (
+    <p id={errorId} class="hidden text-xs text-red-500 mt-1.5 font-medium leading-tight text-start">
+      {errorText}
+    </p>
+  )}
+</div>
+
+<script>
+  import intlTelInput from 'intl-tel-input/intlTelInputWithUtils';
+  import { ar as arTranslations } from 'intl-tel-input/locale';
+
+  function setupPhoneInputs() {
+    const inputs = document.querySelectorAll<HTMLInputElement>('input[data-phone-input]:not([data-iti-initialized])');
+    inputs.forEach((input) => {
+      input.setAttribute('data-iti-initialized', 'true');
+      const initialCountry = (input.getAttribute('data-initial-country') || 'sa').toLowerCase();
+      const locale = input.getAttribute('data-locale') || 'ar';
+
+      const iti = intlTelInput(input, {
+        initialCountry: initialCountry as any,
+        countryOrder: ['sa', 'ae', 'kw', 'qa', 'bh', 'om', 'eg'],
+        separateDialCode: true,
+        countrySearch: true,
+        strictMode: false,
+        countryNameLocale: locale,
+        uiTranslations: locale === 'ar' ? (arTranslations as any) : undefined,
+      });
+
+      // Store iti instance on DOM element for easy retrieval by form handlers
+      (input as any)._iti = iti;
+    });
+  }
+
+  // Initialize on load and on custom event
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupPhoneInputs);
+  } else {
+    setupPhoneInputs();
+  }
+
+  // Listen for modal opens or dynamic DOM injections
+  window.addEventListener('case-study-modal-opened', setupPhoneInputs);
+  window.addEventListener('reinit-phone-inputs', setupPhoneInputs);
+</script>
+
+<style is:global>
+  @import "intl-tel-input/styles";
+
+  /* Brand flag assets */
+  :root {
+    --iti-path-flags-1x: url('/img/flags.webp');
+    --iti-path-flags-2x: url('/img/flags@2x.webp');
+  }
+
+  .iti__flag {
+    background-image: url('/img/flags.webp') !important;
+  }
+
+  @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+    .iti__flag {
+      background-image: url('/img/flags@2x.webp') !important;
+    }
+  }
+
+  /* Full width container */
+  .iti {
+    width: 100% !important;
+    display: block !important;
+    position: relative !important;
+  }
+
+  /* Input base theme integration */
+  .iti input.iti__tel-input {
+    width: 100% !important;
+    border-radius: 0.75rem !important; /* rounded-xl */
+    background-color: var(--surface-color) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--foreground-color) !important;
+    font-size: 0.875rem !important;
+    font-family: inherit !important;
+    transition: all 0.2s ease !important;
+    box-shadow: none !important;
+    height: 48px !important;
+    line-height: 48px !important;
+  }
+
+  :root[data-theme="dark"] .iti input.iti__tel-input {
+    background-color: #16161f !important;
+    border-color: #2a2a38 !important;
+    color: #f0f0f2 !important;
+  }
+
+  .iti input.iti__tel-input:focus {
+    outline: none !important;
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 2px rgba(109, 64, 219, 0.2) !important;
+  }
+
+  /* Selected Country Button */
+  .iti__selected-country {
+    border-radius: 0.75rem 0 0 0.75rem !important;
+    padding: 0 0.75rem !important;
+    background-color: transparent !important;
+  }
+
+  .iti__selected-country:hover {
+    background-color: rgba(109, 64, 219, 0.05) !important;
+  }
+
+  :root[data-theme="dark"] .iti__selected-country:hover {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+  }
+
+  .iti__selected-dial-code {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: var(--foreground-color) !important;
+    margin-left: 0.35rem !important;
+  }
+
+  :root[data-theme="dark"] .iti__selected-dial-code {
+    color: #f0f0f2 !important;
+  }
+
+  /* Dropdown selector container */
+  .iti__country-selector {
+    background-color: var(--surface-elevated, #ffffff) !important;
+    border: 1px solid var(--border-color, #e5e7eb) !important;
+    border-radius: 1rem !important;
+    box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.25) !important;
+    color: var(--foreground-color) !important;
+    font-family: inherit !important;
+    z-index: 1000 !important;
+    max-height: 280px !important;
+    overflow: hidden !important;
+  }
+
+  :root[data-theme="dark"] .iti__country-selector {
+    background-color: #1a1a24 !important;
+    border-color: #2e2e3d !important;
+    color: #f0f0f2 !important;
+  }
+
+  /* Search input wrapper as unified search container */
+  .iti__search-input-wrapper {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    margin: 8px !important;
+    padding: 0 !important;
+    background-color: var(--surface-color, #f9fafb) !important;
+    border: 1px solid var(--border-color, #e5e7eb) !important;
+    border-radius: 0.625rem !important;
+    transition: all 0.2s ease !important;
+    box-sizing: border-box !important;
+  }
+
+  :root[data-theme="dark"] .iti__search-input-wrapper {
+    background-color: #14141d !important;
+    border-color: #2e2e3d !important;
+  }
+
+  .iti__search-input-wrapper:focus-within {
+    border-color: var(--color-primary, #6d40db) !important;
+    box-shadow: 0 0 0 2px rgba(109, 64, 219, 0.2) !important;
+  }
+
+  /* Search input field */
+  .iti__search-input {
+    width: 100% !important;
+    height: 38px !important;
+    line-height: 38px !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    box-shadow: none !important;
+    font-size: 0.8125rem !important;
+    font-family: inherit !important;
+    color: var(--foreground-color) !important;
+    box-sizing: border-box !important;
+  }
+
+  :root[data-theme="dark"] .iti__search-input {
+    color: #f0f0f2 !important;
+  }
+
+  .iti__search-input:focus {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .iti__search-input::placeholder {
+    color: var(--muted-color, #71717a) !important;
+    opacity: 0.7 !important;
+  }
+
+  .iti__search-input::-webkit-search-cancel-button,
+  .iti__search-input::-webkit-search-decoration,
+  .iti__search-input::-webkit-search-results-button,
+  .iti__search-input::-webkit-search-results-decoration {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+  }
+
+  /* Search icon styling */
+  .iti__search-icon {
+    position: absolute !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important;
+    z-index: 2 !important;
+  }
+
+  .iti__search-icon-svg {
+    width: 15px !important;
+    height: 15px !important;
+    stroke: var(--muted-color, #71717a) !important;
+    stroke-width: 2.2 !important;
+  }
+
+  :root[data-theme="dark"] .iti__search-icon-svg {
+    stroke: #8e8e99 !important;
+  }
+
+  /* RTL (Arabic) positions: Icon right, text padded from right */
+  [dir="rtl"] .iti__search-icon,
+  .iti__country-selector[dir="rtl"] .iti__search-icon,
+  html[dir="rtl"] .iti__search-icon {
+    right: 0.75rem !important;
+    left: auto !important;
+  }
+
+  [dir="rtl"] .iti__search-input,
+  .iti__country-selector[dir="rtl"] .iti__search-input,
+  html[dir="rtl"] .iti__search-input {
+    padding-right: 2.35rem !important;
+    padding-left: 2rem !important;
+    text-align: right !important;
+  }
+
+  [dir="rtl"] .iti__search-clear,
+  .iti__country-selector[dir="rtl"] .iti__search-clear,
+  html[dir="rtl"] .iti__search-clear {
+    position: absolute !important;
+    left: 0.5rem !important;
+    right: auto !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    z-index: 2 !important;
+  }
+
+  /* LTR (English) positions: Icon left, text padded from left */
+  [dir="ltr"] .iti__search-icon,
+  .iti__country-selector:not([dir="rtl"]) .iti__search-icon,
+  html[dir="ltr"] .iti__search-icon {
+    left: 0.75rem !important;
+    right: auto !important;
+  }
+
+  [dir="ltr"] .iti__search-input,
+  .iti__country-selector:not([dir="rtl"]) .iti__search-input,
+  html[dir="ltr"] .iti__search-input {
+    padding-left: 2.35rem !important;
+    padding-right: 2rem !important;
+    text-align: left !important;
+  }
+
+  [dir="ltr"] .iti__search-clear,
+  .iti__country-selector:not([dir="rtl"]) .iti__search-clear,
+  html[dir="ltr"] .iti__search-clear {
+    position: absolute !important;
+    right: 0.5rem !important;
+    left: auto !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    z-index: 2 !important;
+  }
+
+  /* Country list inside dropdown */
+  .iti__country-list {
+    max-height: 220px !important;
+    overflow-y: auto !important;
+    background-color: transparent !important;
+  }
+
+  /* Country list items */
+  .iti__country {
+    padding: 0.5rem 0.875rem !important;
+    font-size: 0.8125rem !important;
+    color: var(--foreground-color) !important;
+    transition: background-color 0.15s ease !important;
+  }
+
+  :root[data-theme="dark"] .iti__country {
+    color: #e5e5ea !important;
+  }
+
+  .iti__country:hover,
+  .iti__country.iti__highlight {
+    background-color: rgba(109, 64, 219, 0.12) !important;
+    color: var(--color-primary) !important;
+  }
+
+  .iti__dial-code {
+    color: var(--muted-color) !important;
+    font-weight: 500 !important;
+  }
+</style>

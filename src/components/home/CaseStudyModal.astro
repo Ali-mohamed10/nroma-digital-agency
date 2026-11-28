@@ -1,0 +1,348 @@
+---
+/**
+ * Nroma — Accessible Case Study Request Modal
+ *
+ * Lightweight, dependency-free accessible dialog.
+ * Interacts with /api/case-study-request server endpoint.
+ */
+import { t } from '../../lib/i18n/index.js';
+import PhoneInput from '../ui/PhoneInput.astro';
+
+interface Props {
+  locale?: 'ar' | 'en';
+}
+
+const { locale = 'ar' } = Astro.props;
+---
+
+<dialog
+  id="case-study-dialog"
+  class="case-study-modal backdrop:bg-black/80 backdrop:backdrop-blur-sm fixed inset-0 z-50 m-auto w-full max-w-lg p-0 bg-transparent text-foreground border-0 focus:outline-none transition-all duration-300 opacity-0 scale-95 [&[open]]:opacity-100 [&[open]]:scale-100 select-text"
+  aria-labelledby="case-study-modal-title"
+  aria-describedby="case-study-modal-desc"
+  role="dialog"
+  aria-modal="true"
+>
+  <div class="relative w-full bg-surface-elevated border border-border/80 rounded-2xl shadow-2xl p-6 sm:p-8">
+    
+    <!-- Top Accent Bar -->
+    <div class="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary via-primary-light to-accent rounded-t-2xl"></div>
+
+    <!-- Close Button -->
+    <button
+      type="button"
+      id="case-study-close-btn"
+      class="absolute top-5 end-5 w-9 h-9 rounded-full bg-surface hover:bg-border/60 text-muted hover:text-foreground flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-primary select-none"
+      aria-label={t(locale, 'modal.caseStudy.closeLabel')}
+    >
+      <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    </button>
+
+    <!-- Modal Header -->
+    <header class="mb-6 pe-8">
+      <div class="flex items-center gap-2.5 mb-2.5">
+        <span class="w-6 h-[2px] bg-primary" aria-hidden="true"></span>
+        <span class="text-xs font-semibold tracking-wider text-primary uppercase">
+          {t(locale, 'modal.caseStudy.badge')}
+        </span>
+      </div>
+      <h2 id="case-study-modal-title" class="text-xl sm:text-2xl font-bold font-heading text-foreground tracking-tight leading-snug">
+        {t(locale, 'modal.caseStudy.heading')}{' '}
+        <span class="text-primary font-bold inline-block">
+          {t(locale, 'modal.caseStudy.headingHighlight')}
+        </span>
+      </h2>
+      <p id="case-study-modal-desc" class="text-xs sm:text-sm text-muted mt-2 leading-relaxed">
+        {t(locale, 'modal.caseStudy.subtitle')}
+      </p>
+    </header>
+
+    <!-- Selected Project Display Box -->
+    <div class="mb-5 p-3.5 rounded-xl bg-surface border border-border flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <span class="block text-[11px] font-semibold text-muted uppercase tracking-wider">
+          {t(locale, 'modal.caseStudy.projectLabel')}
+        </span>
+        <span id="case-study-selected-display" class="block text-sm sm:text-base font-bold text-foreground truncate mt-0.5">
+          —
+        </span>
+      </div>
+      <div class="w-8 h-8 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- The Form -->
+    <form id="case-study-form" class="space-y-4" novalidate>
+      <!-- Hidden inputs for honeypot, project, and locale -->
+      <input type="text" name="_hp" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+      <input type="hidden" id="case-study-project-input" name="projectName" value="" />
+      <input type="hidden" name="locale" value={locale} />
+      <input type="hidden" id="case-study-source-url" name="sourceUrl" value="" />
+
+      <!-- Full Name -->
+      <div>
+        <label for="case-study-name" class="block text-xs sm:text-sm font-semibold text-foreground mb-1.5">
+          {t(locale, 'modal.caseStudy.nameLabel')} <span class="text-primary">*</span>
+        </label>
+        <input
+          type="text"
+          id="case-study-name"
+          name="name"
+          required
+          minlength="2"
+          maxlength="100"
+          placeholder={t(locale, 'modal.caseStudy.namePlaceholder')}
+          class="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/60 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          autocomplete="name"
+        />
+        <p id="case-study-name-error" class="hidden text-[12px] text-red-500 mt-1 font-medium leading-tight">
+          {t(locale, 'modal.caseStudy.nameError')}
+        </p>
+      </div>
+
+      <!-- Phone Number (Dedicated International Component) -->
+      <PhoneInput
+        id="case-study-phone"
+        name="phone"
+        label={t(locale, 'modal.caseStudy.phoneLabel')}
+        errorId="case-study-phone-error"
+        errorText={t(locale, 'modal.caseStudy.phoneError')}
+        locale={locale}
+        initialCountry="sa"
+        required={true}
+      />
+
+      <!-- Privacy notice -->
+      <p class="text-[11px] text-muted leading-relaxed">
+        {t(locale, 'modal.caseStudy.privacyNotice')}
+      </p>
+
+      <!-- Status Alerts -->
+      <div id="case-study-status-error" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs">
+        <strong class="block font-bold mb-0.5">{t(locale, 'modal.caseStudy.errorTitle')}</strong>
+        <span id="case-study-error-text">{t(locale, 'modal.caseStudy.errorMessage')}</span>
+      </div>
+
+      <div id="case-study-status-success" class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs text-center space-y-1">
+        <svg class="w-8 h-8 mx-auto text-emerald-500 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <strong class="block font-bold text-sm text-foreground">{t(locale, 'modal.caseStudy.successTitle')}</strong>
+        <p class="text-muted text-xs leading-relaxed">{t(locale, 'modal.caseStudy.successMessage')}</p>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="pt-2">
+        <button
+          type="submit"
+          id="case-study-submit-btn"
+          class="w-full py-3 sm:py-3.5 px-6 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-md hover:shadow-lg hover:shadow-primary/25 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary select-none"
+        >
+          <span id="case-study-submit-text">{t(locale, 'modal.caseStudy.submitBtn')}</span>
+          <svg id="case-study-submit-spinner" class="hidden animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<script>
+  (() => {
+    let lastActiveElement: HTMLElement | null = null;
+
+    function initCaseStudyModal() {
+      const dialog = document.getElementById('case-study-dialog') as HTMLDialogElement | null;
+      const closeBtn = document.getElementById('case-study-close-btn');
+      const form = document.getElementById('case-study-form') as HTMLFormElement | null;
+      const displayElem = document.getElementById('case-study-selected-display');
+      const projectInput = document.getElementById('case-study-project-input') as HTMLInputElement | null;
+      const sourceUrlInput = document.getElementById('case-study-source-url') as HTMLInputElement | null;
+      const submitBtn = document.getElementById('case-study-submit-btn');
+      const submitText = document.getElementById('case-study-submit-text');
+      const submitSpinner = document.getElementById('case-study-submit-spinner');
+      const statusError = document.getElementById('case-study-status-error');
+      const statusSuccess = document.getElementById('case-study-status-success');
+      const nameInput = document.getElementById('case-study-name') as HTMLInputElement | null;
+      const phoneInput = document.getElementById('case-study-phone') as HTMLInputElement | null;
+      const nameError = document.getElementById('case-study-name-error');
+      const phoneError = document.getElementById('case-study-phone-error');
+
+      if (!dialog || !form) return;
+
+      // Ensure source URL is populated
+      if (sourceUrlInput) {
+        sourceUrlInput.value = window.location.href;
+      }
+
+      function resetFormUI() {
+        form?.reset();
+        nameError?.classList.add('hidden');
+        phoneError?.classList.add('hidden');
+        statusError?.classList.add('hidden');
+        statusSuccess?.classList.add('hidden');
+        submitBtn?.removeAttribute('disabled');
+        submitSpinner?.classList.add('hidden');
+        submitText?.classList.remove('opacity-0');
+        form?.classList.remove('hidden');
+      }
+
+      function openModal(projectName: string) {
+        lastActiveElement = document.activeElement as HTMLElement | null;
+        resetFormUI();
+
+        if (displayElem) displayElem.textContent = projectName;
+        if (projectInput) projectInput.value = projectName;
+
+        if (typeof dialog?.showModal === 'function') {
+          dialog.showModal();
+        } else {
+          dialog?.setAttribute('open', '');
+        }
+
+        // Focus first input
+        setTimeout(() => {
+          nameInput?.focus();
+          window.dispatchEvent(new CustomEvent('case-study-modal-opened'));
+        }, 100);
+      }
+
+      function closeModal() {
+        if (typeof dialog?.close === 'function') {
+          dialog.close();
+        } else {
+          dialog?.removeAttribute('open');
+        }
+
+        if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
+          lastActiveElement.focus();
+        }
+      }
+
+      // Close button
+      closeBtn?.addEventListener('click', closeModal);
+
+      // Backdrop click closes dialog
+      dialog.addEventListener('click', (e) => {
+        const rect = dialog.getBoundingClientRect();
+        const isInDialog = (
+          rect.top <= e.clientY &&
+          e.clientY <= rect.top + rect.height &&
+          rect.left <= e.clientX &&
+          e.clientX <= rect.left + rect.width
+        );
+        if (!isInDialog) {
+          closeModal();
+        }
+      });
+
+      // Escape key
+      dialog.addEventListener('cancel', () => {
+        closeModal();
+      });
+
+      // Global trigger delegator for any [data-open-case-modal]
+      document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement | null;
+        const trigger = target?.closest('[data-open-case-modal]');
+        if (trigger) {
+          e.preventDefault();
+          const projectName = trigger.getAttribute('data-project-name') || 'Naroma Case Study';
+          openModal(projectName);
+        }
+      });
+
+      // Form validation & submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Reset errors
+        nameError?.classList.add('hidden');
+        phoneError?.classList.add('hidden');
+        statusError?.classList.add('hidden');
+
+        const name = (nameInput?.value || '').trim();
+        const iti = (phoneInput as any)?._iti;
+        const fullPhone = iti?.getNumber() || (phoneInput?.value || '').trim();
+        const projectName = (projectInput?.value || '').trim();
+        const formElements = form.elements as any;
+        const hp = formElements['_hp']?.value || '';
+
+        let hasError = false;
+
+        if (name.length < 2) {
+          nameError?.classList.remove('hidden');
+          hasError = true;
+        }
+
+        const phoneDigits = fullPhone.replace(/[\s\-\(\)]/g, '');
+        const isPhoneValid = iti ? (iti.isValidNumber() || /^\+?[0-9]{7,15}$/.test(phoneDigits)) : /^\+?[0-9]{7,15}$/.test(phoneDigits);
+        if (!phoneDigits || !isPhoneValid) {
+          phoneError?.classList.remove('hidden');
+          hasError = true;
+        }
+
+        if (hasError) return;
+
+        // Disable button & show spinner
+        submitBtn?.setAttribute('disabled', 'true');
+        submitSpinner?.classList.remove('hidden');
+
+        try {
+          const res = await fetch('/api/case-study-request/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              name,
+              phone: fullPhone,
+              projectName,
+              locale: formElements['locale']?.value || 'ar',
+              sourceUrl: window.location.href,
+              _hp: hp
+            })
+          });
+
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            // Show success state
+            form.querySelectorAll('input:not([type="hidden"]), button[type="submit"]').forEach(el => {
+              el.setAttribute('disabled', 'true');
+            });
+            statusSuccess?.classList.remove('hidden');
+
+            // Auto close after 3.5 seconds
+            setTimeout(() => {
+              closeModal();
+            }, 3500);
+          } else {
+            const errElem = document.getElementById('case-study-error-text');
+            if (errElem && data.error) errElem.textContent = data.error;
+            statusError?.classList.remove('hidden');
+            submitBtn?.removeAttribute('disabled');
+            submitSpinner?.classList.add('hidden');
+          }
+        } catch (err) {
+          statusError?.classList.remove('hidden');
+          submitBtn?.removeAttribute('disabled');
+          submitSpinner?.classList.add('hidden');
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initCaseStudyModal);
+    } else {
+      initCaseStudyModal();
+    }
+  })();
+</script>

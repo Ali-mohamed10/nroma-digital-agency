@@ -1,0 +1,88 @@
+---
+/**
+ * ScrollToTopOnRouteChange.astro
+ *
+ * Astro-native implementation of ScrollToTopOnRouteChange.
+ * Handles automatic scroll-to-top on page navigation and smooth scrolling
+ * to target hash elements with sticky header offset (-100px).
+ *
+ * Features:
+ * - Immediate scroll-to-top on route changes when no hash is present.
+ * - Smooth scroll with 100px offset for hash targets (#section).
+ * - Full support for both MPA loads and Astro View Transitions (astro:page-load).
+ * - Handles hashchange events and internal anchor clicks.
+ * - Respects prefers-reduced-motion accessibility standards.
+ */
+---
+
+<script is:inline>
+  (function () {
+    const HEADER_OFFSET = 100;
+
+    function handleScrollOnRouteChange() {
+      const hash = window.location.hash;
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const smoothBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+
+      if (hash) {
+        setTimeout(function () {
+          const targetId = hash.replace('#', '');
+          const element = document.getElementById(targetId);
+          if (element) {
+            const y = element.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+            window.scrollTo({ top: Math.max(0, y), behavior: smoothBehavior });
+          }
+        }, 100);
+        return;
+      }
+
+      // No hash: scroll directly to the top of the page
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    // Run on initial load
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', handleScrollOnRouteChange);
+    } else {
+      handleScrollOnRouteChange();
+    }
+
+    // Support Astro View Transitions (if enabled)
+    document.addEventListener('astro:page-load', handleScrollOnRouteChange);
+
+    // Support hash changes
+    window.addEventListener('hashchange', function () {
+      const hash = window.location.hash;
+      if (!hash) return;
+      const targetId = hash.replace('#', '');
+      const element = document.getElementById(targetId);
+      if (element) {
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const y = element.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+        window.scrollTo({ top: Math.max(0, y), behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      }
+    });
+
+    // Intercept clicks on internal hash links to guarantee the 100px header offset
+    document.addEventListener('click', function (e) {
+      const anchor = e.target && e.target.closest ? e.target.closest('a[href*="#"]') : null;
+      if (!anchor) return;
+
+      try {
+        const url = new URL(anchor.href, window.location.href);
+        if (url.pathname === window.location.pathname && url.hash) {
+          const targetId = url.hash.replace('#', '');
+          const targetEl = document.getElementById(targetId);
+          if (targetEl) {
+            e.preventDefault();
+            history.pushState(null, '', url.hash);
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const y = targetEl.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+            window.scrollTo({ top: Math.max(0, y), behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+          }
+        }
+      } catch (_) {}
+    });
+  })();
+</script>
+

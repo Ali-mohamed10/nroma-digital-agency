@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Build output & framework caches
+dist/
+.astro/
+.vercel/
+
+# Environment variables (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# IDE and local workspace settings
+.idea/
+*.code-workspace
+
+# Testing output
+coverage/
+playwright-report/
+test-results/
+
+# Sensitive & cryptographic files
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Temporary & scratch files
+*.tmp
+*.bak
+scratch/
+
+# Private client design references (kept locally, excluded from public repo)
+docs/Design Referance/

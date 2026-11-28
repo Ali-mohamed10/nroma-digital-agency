@@ -1,0 +1,610 @@
+---
+/**
+ * BrandLogoAdminModal.astro
+ *
+ * Dedicated modal for updating the official Naroma brand logos:
+ * 1. Arabic Light Mode (عربي - لايت موود)
+ * 2. English Light Mode (انجليزي - لايت موود)
+ * 3. Arabic Dark Mode (عربي - دارك موود)
+ * 4. English Dark Mode (انجليزي - دارك موود)
+ * 5. Footer Brand Star Icon (أيقونة الفوتر - رمز النجمة)
+ *
+ * Features:
+ * - Direct integration with imageOptimizer.js (auto WebP conversion & high-performance compression).
+ * - Real-time preview on corresponding background tone (White for Light, Obsidian for Dark, Neutral for Star).
+ * - Simultaneous or individual variant replacement.
+ * - Fixed dialog header and footer with internal scrollable body.
+ * - Strict viewport fitting (max-h-[88vh]) and automatic body-teleporting to prevent backdrop clipping.
+ * - Live DOM update for Header, Footer logos, and Footer Star icon upon save.
+ * - Full Arabic and English bilingual support.
+ */
+
+interface Props {
+  locale?: string;
+}
+
+const { locale = 'ar' } = Astro.props;
+const isAr = locale === 'ar';
+---
+
+<div
+  id="brand-logo-modal"
+  class="fixed inset-0 z-[100] overflow-y-auto p-3 sm:p-4 md:p-6 opacity-0 pointer-events-none transition-opacity duration-300"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="brand-logo-modal-title"
+>
+  <!-- Backdrop -->
+  <div
+    id="brand-logo-backdrop"
+    class="fixed inset-0 bg-black/80 backdrop-blur-sm transition-opacity -z-10"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Centering container that never clips top edges on smaller viewports -->
+  <div class="min-h-full flex items-center justify-center py-2 sm:py-4">
+    <!-- Modal Dialog Card -->
+    <div
+      class="relative w-full max-w-2xl max-h-[88vh] sm:max-h-[85vh] flex flex-col rounded-2xl sm:rounded-3xl border border-border/80 bg-surface shadow-2xl transition-all duration-300 transform scale-95 overflow-hidden"
+      id="brand-logo-dialog"
+    >
+      <!-- Modal Header (Always visible at the top, shrink-0) -->
+      <div class="flex items-center justify-between p-3.5 sm:px-6 sm:py-4 border-b border-border/60 shrink-0 bg-surface/95 backdrop-blur-sm z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 id="brand-logo-modal-title" class="text-sm sm:text-base font-bold text-foreground truncate">
+              {isAr ? 'تخصيص وتبديل شعارات الوكالة' : 'Customize Agency Brand Logos'}
+            </h3>
+            <p class="text-[11px] sm:text-xs text-muted truncate">
+              {isAr ? 'إدارة نسخ الشعار وأيقونة الفوتر (Nav & Footer يتحدثان معاً)' : 'Manage logo variants & footer emblem (Nav & Footer update together)'}
+            </p>
+          </div>
+        </div>
+
+        <!-- Close Button -->
+        <button
+          type="button"
+          id="brand-logo-close-btn"
+          class="w-8 h-8 rounded-lg border border-border/60 text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer shrink-0 ms-2"
+          aria-label={isAr ? 'إغلاق النافذة' : 'Close modal'}
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Form (flex-1 min-h-0 overflow-hidden) -->
+      <form id="brand-logo-form" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+        <!-- Scrollable Content Body -->
+        <div class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 overscroll-contain">
+          <p class="text-xs text-muted leading-relaxed">
+            {isAr
+              ? 'يمكنك استبدال أي شعار أو أيقونة بشكل فردي أو تحديثها جميعاً دفعة واحدة. يتم ضغط وتحويل أي صورة مرفوعة تلقائياً إلى صيغة WebP فائقة السرعة.'
+              : 'You can replace any logo or icon individually or update them all at once. Uploaded images are automatically compressed to high-speed WebP format.'}
+          </p>
+
+          <!-- 2x2 Grid for the 4 Logo Variants -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
+            
+            <!-- Variant 1: AR Light -->
+            <div class="logo-variant-card p-3 rounded-2xl bg-surface/60 border border-border/80 flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+                  <span>{isAr ? 'عربي — لايت موود' : 'Arabic — Light Mode'}</span>
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-neutral-200 dark:bg-neutral-800 text-muted font-medium">
+                  {isAr ? 'خلفية فاتحة' : 'Light BG'}
+                </span>
+              </div>
+
+              <div class="relative w-full h-14 sm:h-16 rounded-xl border border-border/70 bg-white flex items-center justify-center p-2 overflow-hidden shadow-inner">
+                <img
+                  id="preview-ar-light"
+                  src="/images/logo/logo-ar-light.webp"
+                  alt={isAr ? 'معاينة الشعار العربي لايت' : 'Arabic Light Logo Preview'}
+                  class="max-h-9 sm:max-h-11 max-w-full object-contain"
+                />
+              </div>
+
+              <div>
+                <input
+                  type="file"
+                  id="file-ar-light"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  class="sr-only"
+                />
+                <button
+                  type="button"
+                  class="btn-trigger-upload w-full py-1.5 px-3 rounded-xl border border-dashed border-border hover:border-primary text-xs font-semibold text-muted hover:text-primary transition-all flex items-center justify-center gap-2 cursor-pointer bg-surface"
+                  data-target="file-ar-light"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  <span id="label-ar-light">{isAr ? 'اختيار صورة بديلة' : 'Choose replacement'}</span>
+                </button>
+                <p id="stats-ar-light" class="text-[10px] text-emerald-500 font-medium mt-1 hidden truncate"></p>
+              </div>
+            </div>
+
+            <!-- Variant 2: EN Light -->
+            <div class="logo-variant-card p-3 rounded-2xl bg-surface/60 border border-border/80 flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+                  <span>{isAr ? 'إنجليزي — لايت موود' : 'English — Light Mode'}</span>
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-neutral-200 dark:bg-neutral-800 text-muted font-medium">
+                  {isAr ? 'خلفية فاتحة' : 'Light BG'}
+                </span>
+              </div>
+
+              <div class="relative w-full h-14 sm:h-16 rounded-xl border border-border/70 bg-white flex items-center justify-center p-2 overflow-hidden shadow-inner">
+                <img
+                  id="preview-en-light"
+                  src="/images/logo/logo-en-light.webp"
+                  alt={isAr ? 'معاينة الشعار الإنجليزي لايت' : 'English Light Logo Preview'}
+                  class="max-h-9 sm:max-h-11 max-w-full object-contain"
+                />
+              </div>
+
+              <div>
+                <input
+                  type="file"
+                  id="file-en-light"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  class="sr-only"
+                />
+                <button
+                  type="button"
+                  class="btn-trigger-upload w-full py-1.5 px-3 rounded-xl border border-dashed border-border hover:border-primary text-xs font-semibold text-muted hover:text-primary transition-all flex items-center justify-center gap-2 cursor-pointer bg-surface"
+                  data-target="file-en-light"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  <span id="label-en-light">{isAr ? 'اختيار صورة بديلة' : 'Choose replacement'}</span>
+                </button>
+                <p id="stats-en-light" class="text-[10px] text-emerald-500 font-medium mt-1 hidden truncate"></p>
+              </div>
+            </div>
+
+            <!-- Variant 3: AR Dark -->
+            <div class="logo-variant-card p-3 rounded-2xl bg-surface/60 border border-border/80 flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-accent shrink-0"></span>
+                  <span>{isAr ? 'عربي — دارك موود' : 'Arabic — Dark Mode'}</span>
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-neutral-800 text-neutral-300 font-medium">
+                  {isAr ? 'خلفية داكنة' : 'Dark BG'}
+                </span>
+              </div>
+
+              <div class="relative w-full h-14 sm:h-16 rounded-xl border border-neutral-700 bg-neutral-900 flex items-center justify-center p-2 overflow-hidden shadow-inner">
+                <img
+                  id="preview-ar-dark"
+                  src="/images/logo/logo-ar-dark.webp"
+                  alt={isAr ? 'معاينة الشعار العربي دارك' : 'Arabic Dark Logo Preview'}
+                  class="max-h-9 sm:max-h-11 max-w-full object-contain"
+                />
+              </div>
+
+              <div>
+                <input
+                  type="file"
+                  id="file-ar-dark"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  class="sr-only"
+                />
+                <button
+                  type="button"
+                  class="btn-trigger-upload w-full py-1.5 px-3 rounded-xl border border-dashed border-border hover:border-primary text-xs font-semibold text-muted hover:text-primary transition-all flex items-center justify-center gap-2 cursor-pointer bg-surface"
+                  data-target="file-ar-dark"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  <span id="label-ar-dark">{isAr ? 'اختيار صورة بديلة' : 'Choose replacement'}</span>
+                </button>
+                <p id="stats-ar-dark" class="text-[10px] text-emerald-500 font-medium mt-1 hidden truncate"></p>
+              </div>
+            </div>
+
+            <!-- Variant 4: EN Dark -->
+            <div class="logo-variant-card p-3 rounded-2xl bg-surface/60 border border-border/80 flex flex-col justify-between gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-accent shrink-0"></span>
+                  <span>{isAr ? 'إنجليزي — دارك موود' : 'English — Dark Mode'}</span>
+                </span>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-neutral-800 text-neutral-300 font-medium">
+                  {isAr ? 'خلفية داكنة' : 'Dark BG'}
+                </span>
+              </div>
+
+              <div class="relative w-full h-14 sm:h-16 rounded-xl border border-neutral-700 bg-neutral-900 flex items-center justify-center p-2 overflow-hidden shadow-inner">
+                <img
+                  id="preview-en-dark"
+                  src="/images/logo/logo-en-dark.webp"
+                  alt={isAr ? 'معاينة الشعار الإنجليزي دارك' : 'English Dark Logo Preview'}
+                  class="max-h-9 sm:max-h-11 max-w-full object-contain"
+                />
+              </div>
+
+              <div>
+                <input
+                  type="file"
+                  id="file-en-dark"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  class="sr-only"
+                />
+                <button
+                  type="button"
+                  class="btn-trigger-upload w-full py-1.5 px-3 rounded-xl border border-dashed border-border hover:border-primary text-xs font-semibold text-muted hover:text-primary transition-all flex items-center justify-center gap-2 cursor-pointer bg-surface"
+                  data-target="file-en-dark"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  <span id="label-en-dark">{isAr ? 'اختيار صورة بديلة' : 'Choose replacement'}</span>
+                </button>
+                <p id="stats-en-dark" class="text-[10px] text-emerald-500 font-medium mt-1 hidden truncate"></p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ==========================================
+               05. Footer Brand Star Icon (أيقونة الفوتر)
+               ========================================== -->
+          <div class="logo-variant-card p-3 rounded-2xl bg-surface/80 border border-border/80 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4">
+            <div class="flex items-center gap-3 w-full sm:w-auto min-w-0">
+              <!-- Icon Preview Box (Neutral background) -->
+              <div class="relative w-11 h-11 rounded-xl border border-border/70 bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center p-2 shrink-0 shadow-inner">
+                <img
+                  id="preview-logo-star"
+                  src="/images/logo/logo-star.webp"
+                  alt={isAr ? 'معاينة أيقونة الفوتر' : 'Footer Star Icon Preview'}
+                  class="max-h-6 max-w-6 object-contain"
+                />
+              </div>
+              <div class="min-w-0">
+                <span class="text-xs font-bold text-foreground flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>
+                  <span class="truncate">{isAr ? 'أيقونة الفوتر (رمز النجمة)' : 'Footer Brand Star Icon'}</span>
+                </span>
+                <p class="text-[11px] text-muted truncate">
+                  {isAr ? 'الأيقونة المرافقة لسطر حقوق النشر في أسفل الفوتر' : 'Emblem displayed beside the footer copyright text'}
+                </p>
+              </div>
+            </div>
+
+            <div class="w-full sm:w-auto shrink-0">
+              <input
+                type="file"
+                id="file-logo-star"
+                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                class="sr-only"
+              />
+              <button
+                type="button"
+                class="btn-trigger-upload w-full sm:w-auto py-1.5 px-3.5 rounded-xl border border-dashed border-border hover:border-primary text-xs font-semibold text-muted hover:text-primary transition-all flex items-center justify-center gap-2 cursor-pointer bg-surface"
+                data-target="file-logo-star"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span id="label-logo-star">{isAr ? 'تبديل أيقونة الفوتر' : 'Change Footer Icon'}</span>
+              </button>
+              <p id="stats-logo-star" class="text-[10px] text-emerald-500 font-medium mt-1 hidden truncate"></p>
+            </div>
+          </div>
+
+          <!-- Error Alert -->
+          <div
+            id="brand-logo-error"
+            class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/25 text-red-500 text-xs font-medium flex items-start gap-2"
+            role="alert"
+          >
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span id="brand-logo-error-text">حدث خطأ أثناء حفظ الشعارات.</span>
+          </div>
+        </div>
+
+        <!-- Modal Footer (Always visible at the bottom, shrink-0) -->
+        <div class="flex items-center justify-end gap-3 p-3 sm:px-6 sm:py-3.5 border-t border-border/60 shrink-0 bg-surface/95 backdrop-blur-sm z-10">
+          <button
+            type="button"
+            id="brand-logo-cancel-btn"
+            class="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+          >
+            {isAr ? 'إلغاء' : 'Cancel'}
+          </button>
+
+          <button
+            type="submit"
+            id="brand-logo-submit-btn"
+            class="px-5 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs flex items-center gap-2 transition-all shadow-md hover:shadow-primary/30 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span id="brand-logo-submit-text">{isAr ? 'حفظ وتطبيق الشعارات' : 'Save & Apply Logos'}</span>
+            <svg id="brand-logo-spinner" class="hidden animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  // @ts-nocheck
+  import { optimizeImage, formatBytes } from '../../lib/utils/imageOptimizer.js';
+
+  (() => {
+    const isArabic = document.documentElement.lang === 'ar';
+    const pendingFiles = {
+      arLight: null,
+      enLight: null,
+      arDark: null,
+      enDark: null,
+      logoStar: null,
+    };
+
+    function initBrandLogoModal() {
+      const modal = document.getElementById('brand-logo-modal');
+      const dialog = document.getElementById('brand-logo-dialog');
+      const backdrop = document.getElementById('brand-logo-backdrop');
+      const closeBtn = document.getElementById('brand-logo-close-btn');
+      const cancelBtn = document.getElementById('brand-logo-cancel-btn');
+      const form = document.getElementById('brand-logo-form');
+      const errorBox = document.getElementById('brand-logo-error');
+      const errorText = document.getElementById('brand-logo-error-text');
+      const submitBtn = document.getElementById('brand-logo-submit-btn');
+      const submitText = document.getElementById('brand-logo-submit-text');
+      const spinner = document.getElementById('brand-logo-spinner');
+
+      if (!modal || !form) return;
+
+      // Teleport modal to document.body to break free from any backdrop-filter or sticky parent constraints
+      if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+      }
+
+      const variantConfig = [
+        {
+          key: 'arLight',
+          inputId: 'file-ar-light',
+          previewId: 'preview-ar-light',
+          labelId: 'label-ar-light',
+          statsId: 'stats-ar-light',
+          formField: 'file_ar_light',
+        },
+        {
+          key: 'enLight',
+          inputId: 'file-en-light',
+          previewId: 'preview-en-light',
+          labelId: 'label-en-light',
+          statsId: 'stats-en-light',
+          formField: 'file_en_light',
+        },
+        {
+          key: 'arDark',
+          inputId: 'file-ar-dark',
+          previewId: 'preview-ar-dark',
+          labelId: 'label-ar-dark',
+          statsId: 'stats-ar-dark',
+          formField: 'file_ar_dark',
+        },
+        {
+          key: 'enDark',
+          inputId: 'file-en-dark',
+          previewId: 'preview-en-dark',
+          labelId: 'label-en-dark',
+          statsId: 'stats-en-dark',
+          formField: 'file_en_dark',
+        },
+        {
+          key: 'logoStar',
+          inputId: 'file-logo-star',
+          previewId: 'preview-logo-star',
+          labelId: 'label-logo-star',
+          statsId: 'stats-logo-star',
+          formField: 'file_logo_star',
+        },
+      ];
+
+      // Open Modal function
+      window.openBrandLogoModal = async function () {
+        errorBox?.classList.add('hidden');
+
+        // Fetch latest active URLs from public API to ensure previews are up-to-date
+        try {
+          const res = await fetch('/api/brand-logos/');
+          const data = await res.json();
+          if (data.success && data.logos) {
+            variantConfig.forEach((v) => {
+              const previewEl = document.getElementById(v.previewId);
+              if (previewEl && data.logos[v.key]) {
+                previewEl.src = data.logos[v.key];
+              }
+            });
+          }
+        } catch (_) {}
+
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        dialog?.classList.remove('scale-95');
+        dialog?.classList.add('scale-100');
+        document.body.style.overflow = 'hidden';
+      };
+
+      // Close Modal function
+      window.closeBrandLogoModal = function () {
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        dialog?.classList.remove('scale-100');
+        dialog?.classList.add('scale-95');
+        document.body.style.overflow = '';
+      };
+
+      closeBtn?.addEventListener('click', window.closeBrandLogoModal);
+      cancelBtn?.addEventListener('click', window.closeBrandLogoModal);
+      backdrop?.addEventListener('click', window.closeBrandLogoModal);
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('pointer-events-none')) {
+          window.closeBrandLogoModal();
+        }
+      });
+
+      // Bind upload triggers
+      document.querySelectorAll('.btn-trigger-upload').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetInputId = btn.getAttribute('data-target');
+          if (targetInputId) {
+            document.getElementById(targetInputId)?.click();
+          }
+        });
+      });
+
+      // Handle individual file selection & optimization
+      variantConfig.forEach((cfg) => {
+        const inputEl = document.getElementById(cfg.inputId);
+        const previewEl = document.getElementById(cfg.previewId);
+        const labelEl = document.getElementById(cfg.labelId);
+        const statsEl = document.getElementById(cfg.statsId);
+
+        inputEl?.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+
+          if (labelEl) labelEl.textContent = isArabic ? 'جارٍ الضغط والتحويل...' : 'Optimizing...';
+
+          try {
+            const isStar = cfg.key === 'logoStar';
+            const optimized = await optimizeImage(file, {
+              maxWidth: isStar ? 128 : 600,
+              maxHeight: isStar ? 128 : 200,
+              quality: 0.9,
+              format: 'image/webp',
+            });
+
+            pendingFiles[cfg.key] = optimized.file;
+
+            if (previewEl) previewEl.src = optimized.previewUrl;
+            if (labelEl) labelEl.textContent = isArabic ? 'تم اختيار صورة جديدة ✓' : 'New image selected ✓';
+            if (statsEl) {
+              statsEl.textContent = isArabic
+                ? `WebP • ${formatBytes(optimized.optimizedSize)} (وفرت ${optimized.savingsPercent}%)`
+                : `WebP • ${formatBytes(optimized.optimizedSize)} (saved ${optimized.savingsPercent}%)`;
+              statsEl.classList.remove('hidden');
+            }
+          } catch (err) {
+            console.error('Logo optimization error:', err);
+            pendingFiles[cfg.key] = file;
+            if (previewEl) previewEl.src = URL.createObjectURL(file);
+            if (labelEl) labelEl.textContent = isArabic ? 'تم اختيار الصورة ✓' : 'Image selected ✓';
+            if (statsEl) {
+              statsEl.textContent = `${isArabic ? 'الحجم:' : 'Size:'} ${formatBytes(file.size)}`;
+              statsEl.classList.remove('hidden');
+            }
+          }
+        });
+      });
+
+      // Form submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox?.classList.add('hidden');
+
+        let hasAnyFile = false;
+        const formData = new FormData();
+
+        variantConfig.forEach((cfg) => {
+          const file = pendingFiles[cfg.key];
+          if (file) {
+            formData.append(cfg.formField, file, file.name);
+            hasAnyFile = true;
+          }
+        });
+
+        if (!hasAnyFile) {
+          errorText.textContent = isArabic
+            ? 'يُرجى اختيار شعار أو أيقونة بديلة واحدة على الأقل للرفع.'
+            : 'Please select at least one logo or icon to upload.';
+          errorBox?.classList.remove('hidden');
+          return;
+        }
+
+        submitBtn?.setAttribute('disabled', 'true');
+        spinner?.classList.remove('hidden');
+        if (submitText) submitText.textContent = isArabic ? 'جارٍ رفع وتطبيق التعديلات...' : 'Uploading & applying...';
+
+        try {
+          const res = await fetch('/api/admin/brand-logos/', {
+            method: 'POST',
+            body: formData,
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok && data.success) {
+            window.closeBrandLogoModal();
+
+            // 1. Immediately update all Header and Footer logo elements in the current DOM!
+            const isPageAr = document.documentElement.lang === 'ar';
+            const lightSrc = isPageAr ? data.logos.arLight : data.logos.enLight;
+            const darkSrc = isPageAr ? data.logos.arDark : data.logos.enDark;
+
+            document.querySelectorAll('img.logo-light').forEach((img) => {
+              img.src = lightSrc;
+            });
+
+            document.querySelectorAll('img.logo-dark').forEach((img) => {
+              img.src = darkSrc;
+            });
+
+            if (data.logos.logoStar) {
+              document.querySelectorAll('img.logo-star').forEach((img) => {
+                img.src = data.logos.logoStar;
+              });
+            }
+
+            // 2. Dispatch global event
+            window.dispatchEvent(new CustomEvent('brand-logos-updated', { detail: data.logos }));
+
+            alert(isArabic ? 'تم تحديث وتطبيق شعارات وأيقونة الوكالة بنجاح عبر كامل الموقع!' : 'Brand logos and footer icon updated and applied across the entire site successfully!');
+          } else {
+            errorText.textContent = data.error || (isArabic ? 'فشل تحديث الشعارات.' : 'Failed to update brand logos.');
+            errorBox?.classList.remove('hidden');
+          }
+        } catch (err) {
+          errorText.textContent = isArabic
+            ? 'تعذر الاتصال بالخادم. يُرجى التحقق من اتصالك بالإنترنت.'
+            : 'Could not connect to server. Please check your internet connection.';
+          errorBox?.classList.remove('hidden');
+        } finally {
+          submitBtn?.removeAttribute('disabled');
+          spinner?.classList.add('hidden');
+          if (submitText) submitText.textContent = isArabic ? 'حفظ وتطبيق الشعارات' : 'Save & Apply Logos';
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initBrandLogoModal);
+    } else {
+      initBrandLogoModal();
+    }
+  })();
+</script>

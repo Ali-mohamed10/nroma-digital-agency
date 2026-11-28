@@ -1,0 +1,277 @@
+---
+/**
+ * ClientAdminModal.astro
+ *
+ * Dedicated modal for creating, editing, and replacing client partner logos.
+ * Features:
+ * - Direct integration with imageOptimizer.js (auto WebP conversion & high-performance compression).
+ * - Real-time Light & Dark mode logo preview before uploading.
+ * - Arabic / English metadata inputs.
+ * - Accessible keyboard navigation & backdrop dismissal.
+ */
+---
+
+<div
+  id="client-admin-modal"
+  class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 opacity-0 pointer-events-none transition-opacity duration-300"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="client-modal-title"
+>
+  <!-- Backdrop -->
+  <div
+    id="client-modal-backdrop"
+    class="absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+    aria-hidden="true"
+  ></div>
+
+  <!-- Modal Card -->
+  <div
+    class="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border border-border/80 bg-surface p-6 sm:p-8 shadow-2xl transition-all duration-300 transform scale-95"
+    id="client-modal-dialog"
+  >
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between pb-4 mb-6 border-b border-border/60">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="client-modal-title" class="text-lg font-bold text-foreground">
+            إضافة شريك جديد
+          </h3>
+          <p id="client-modal-subtitle" class="text-xs text-muted">
+            رفع شعار العميل وضبط بياناته في شبكة الشركاء
+          </p>
+        </div>
+      </div>
+
+      <!-- Close Button -->
+      <button
+        type="button"
+        id="client-modal-close"
+        class="w-8 h-8 rounded-lg border border-border/60 text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 flex items-center justify-center transition-colors cursor-pointer"
+        aria-label="إغلاق النافذة"
+      >
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Form -->
+    <form id="client-admin-form" class="space-y-5">
+      <input type="hidden" id="client-modal-id" name="id" value="" />
+      <input type="hidden" id="client-modal-mode" value="create" />
+
+      <!-- Image Upload Dropzone -->
+      <div>
+        <label class="block text-xs font-semibold text-foreground mb-2">
+          شعار العميل (يتم تحويله وضغطه تلقائياً إلى WebP) <span class="text-red-500">*</span>
+        </label>
+        
+        <div
+          id="client-dropzone"
+          class="relative border-2 border-dashed border-border/80 hover:border-primary/60 rounded-2xl p-5 text-center transition-all bg-surface/40 hover:bg-surface/80 cursor-pointer group"
+        >
+          <input
+            type="file"
+            id="client-file-input"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml,image/avif"
+            class="sr-only"
+          />
+
+          <div id="dropzone-prompt" class="flex flex-col items-center justify-center gap-2">
+            <div class="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center group-hover:scale-110 transition-transform">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-xs font-medium text-foreground">
+              اسحب الشعار وأفلته هنا، أو <span class="text-primary underline">تصفح من جهازك</span>
+            </p>
+            <p class="text-[10px] text-muted">
+              يدعم PNG, JPG, WebP, SVG • الحد الأقصى 5MB
+            </p>
+          </div>
+
+          <!-- Live Preview & Optimization Stats Box -->
+          <div id="dropzone-preview-box" class="hidden flex flex-col items-center gap-3">
+            <!-- Mode Switcher for Preview (Light vs Dark) -->
+            <div class="flex items-center gap-2 text-[11px] font-medium text-muted">
+              <span>معاينة الشعار في:</span>
+              <button
+                type="button"
+                id="preview-toggle-light"
+                class="px-2 py-0.5 rounded border border-border text-foreground bg-neutral-100 dark:bg-neutral-800 text-[10px] cursor-pointer"
+              >
+                الوضع الفاتح ☀️
+              </button>
+              <button
+                type="button"
+                id="preview-toggle-dark"
+                class="px-2 py-0.5 rounded border border-border text-muted hover:text-foreground text-[10px] cursor-pointer"
+              >
+                الوضع الداكن 🌙
+              </button>
+            </div>
+
+            <!-- Preview Card -->
+            <div
+              id="preview-card-container"
+              class="w-48 h-24 rounded-xl border border-border/80 bg-white flex items-center justify-center p-3 transition-colors shadow-inner"
+            >
+              <img
+                id="modal-preview-image"
+                src=""
+                alt="معاينة الشعار"
+                class="max-h-16 max-w-full object-contain filter brightness-0"
+              />
+            </div>
+
+            <!-- Compression Info Badge -->
+            <div id="compression-stats" class="text-[11px] text-emerald-500 font-semibold flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span id="compression-stats-text">تم تحويل الشعار إلى WebP وضغطه بنجاح</span>
+            </div>
+
+            <!-- Change Image Button -->
+            <button
+              type="button"
+              id="btn-reselect-image"
+              class="text-[11px] text-primary hover:underline font-semibold cursor-pointer"
+            >
+              تغيير الصورة
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bilingual Names Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="client-name-ar" class="block text-xs font-semibold text-foreground mb-1.5">
+            الاسم بالعربية <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="client-name-ar"
+            name="arName"
+            required
+            placeholder="مثال: مجمع عذب الطبي"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-border/80 bg-surface/50 text-foreground text-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          />
+        </div>
+
+        <div>
+          <label for="client-name-en" class="block text-xs font-semibold text-foreground mb-1.5">
+            الاسم بالإنجليزية <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="client-name-en"
+            name="name"
+            required
+            placeholder="مثال: Athb Medical Center"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-border/80 bg-surface/50 text-foreground text-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-sans text-left"
+            dir="ltr"
+          />
+        </div>
+      </div>
+
+      <!-- Bilingual Sectors Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="client-sector-ar" class="block text-xs font-semibold text-foreground mb-1.5">
+            القطاع / النشاط (عربي)
+          </label>
+          <input
+            type="text"
+            id="client-sector-ar"
+            name="sectorAr"
+            placeholder="مثال: مجمع طبي متكامل"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-border/80 bg-surface/50 text-foreground text-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+          />
+        </div>
+
+        <div>
+          <label for="client-sector-en" class="block text-xs font-semibold text-foreground mb-1.5">
+            القطاع / النشاط (إنجليزي)
+          </label>
+          <input
+            type="text"
+            id="client-sector-en"
+            name="sectorEn"
+            placeholder="e.g. Medical Complex"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-border/80 bg-surface/50 text-foreground text-xs focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all font-sans text-left"
+            dir="ltr"
+          />
+        </div>
+      </div>
+
+      <!-- Badge Style Checkbox -->
+      <div class="p-3.5 rounded-xl border border-border/60 bg-surface/30 flex items-center justify-between">
+        <label for="client-is-badge" class="flex items-center gap-3 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            id="client-is-badge"
+            name="isBadge"
+            class="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 accent-[#6d40db] cursor-pointer"
+          />
+          <div>
+            <span class="text-xs font-bold text-foreground block">
+              شعار دائري أو معتم (Emblem / Badge Style)
+            </span>
+            <span class="text-[10px] text-muted block">
+              تفعيل هذا الخيار يحافظ على ألوان الشعار الأصلية وخلفيته الداكنة بدلاً من تحويله لأحادي اللون (مثل ذبيحتي).
+            </span>
+          </div>
+        </label>
+      </div>
+
+      <!-- Error Feedback Container -->
+      <div id="modal-error-box" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-xs text-center font-medium"></div>
+
+      <!-- Actions Footer -->
+      <div class="flex items-center justify-end gap-3 pt-3 border-t border-border/60">
+        <button
+          type="button"
+          id="client-modal-cancel"
+          class="px-5 py-2.5 rounded-xl border border-border text-xs font-semibold text-muted hover:text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+        >
+          إلغاء
+        </button>
+
+        <button
+          type="submit"
+          id="client-modal-submit"
+          class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-primary/20 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span id="modal-submit-text">حفظ الشعار</span>
+          <svg id="modal-submit-spinner" class="hidden animate-spin w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Simple Toast Notification Container -->
+<div
+  id="admin-toast"
+  class="fixed bottom-6 end-6 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-3 px-4 py-3 rounded-2xl bg-neutral-900 border border-neutral-700 text-white shadow-2xl text-xs font-medium"
+>
+  <div id="toast-icon-success" class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+    </svg>
+  </div>
+  <span id="toast-message">تمت العملية بنجاح!</span>
+</div>
+

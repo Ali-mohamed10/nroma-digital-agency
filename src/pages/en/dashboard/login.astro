@@ -1,0 +1,310 @@
+---
+/**
+ * Admin Login Page — /en/dashboard/login/
+ *
+ * Dedicated, premium, minimal admin authentication interface for Nroma Agency.
+ * Strictly for authorized administrative personnel. No public signup or social login.
+ */
+import { getAuthenticatedAdmin } from '../../../lib/supabase/server.js';
+import Header from '../../../components/Header.astro';
+import '../../../styles/index.css';
+
+export const prerender = false;
+
+// Defense-in-depth: If already authenticated as admin, redirect to /en/dashboard/
+const { isAdmin } = await getAuthenticatedAdmin(Astro);
+if (isAdmin) {
+  return Astro.redirect('/en/dashboard/', 302);
+}
+---
+
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark" class="overflow-x-hidden">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin Login — Nroma Agency | Portal</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=4" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4" />
+    <link rel="shortcut icon" href="/favicon.ico?v=4" />
+
+    <!-- Google Fonts: Alexandria -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Theme initialization -->
+    <script is:inline>
+      (function() {
+        const stored = localStorage.getItem('nroma-theme') || localStorage.getItem('naroma-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground flex flex-col justify-between selection:bg-primary/20 selection:text-primary relative">
+    <!-- Ambient subtle background lighting (contained & strictly clipped) -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
+      <div class="absolute -top-40 start-1/2 -translate-x-1/2 w-[350px] sm:w-[500px] md:w-[600px] h-[350px] sm:h-[500px] md:h-[600px] rounded-full bg-primary/10 blur-3xl"></div>
+      <div class="absolute bottom-10 end-10 w-48 sm:w-72 h-48 sm:h-72 rounded-full bg-accent/5 blur-3xl"></div>
+    </div>
+
+    <!-- Site Navigation Header -->
+    <Header />
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-full flex items-center justify-center p-3 sm:p-4 md:p-6 pt-20 sm:pt-24 pb-8 min-h-[calc(100vh-5rem)] relative z-10" id="main-content">
+      <div class="w-full max-w-[420px] mx-auto min-w-0">
+        <!-- Card Container -->
+        <div class="relative bg-surface-elevated border border-border/80 rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-8 md:p-9 overflow-hidden">
+          <!-- Top Accent Gradient Line -->
+          <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary via-primary-light to-accent rounded-t-3xl"></div>
+
+          <!-- Brand Logo Header -->
+          <div class="text-center mb-8 pt-2">
+            <h1 class="text-xl sm:text-2xl font-bold font-heading text-foreground tracking-tight">
+              Sign In
+            </h1>
+            <p class="text-xs text-muted mt-1 leading-relaxed">
+              Enter authorized administrator credentials to access the dashboard
+            </p>
+          </div>
+
+          <!-- Alert: Error Message Box -->
+          <div
+            id="login-error-alert"
+            class="hidden mb-5 p-3.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-500 text-xs font-medium leading-relaxed flex items-start gap-2.5"
+            role="alert"
+            aria-live="polite"
+          >
+            <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span id="login-error-text">Invalid credentials.</span>
+          </div>
+
+          <!-- Login Form -->
+          <form id="admin-login-form" class="space-y-4" novalidate>
+            <!-- Email Field -->
+            <div>
+              <label for="admin-email" class="block text-xs font-semibold text-foreground mb-1.5 text-start">
+                Email Address <span class="text-primary">*</span>
+              </label>
+              <input
+                type="email"
+                id="admin-email"
+                name="email"
+                required
+                autocomplete="username"
+                dir="ltr"
+                class="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/50 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-start"
+              />
+              <p id="email-field-error" class="hidden text-[11px] text-red-500 mt-1 font-medium text-start">
+                Please enter a valid email address.
+              </p>
+            </div>
+
+            <!-- Password Field -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="admin-password" class="block text-xs font-semibold text-foreground text-start">
+                  Password <span class="text-primary">*</span>
+                </label>
+              </div>
+              <div class="relative" dir="ltr">
+                <input
+                  type="password"
+                  id="admin-password"
+                  name="password"
+                  required
+                  autocomplete="current-password"
+                  dir="ltr"
+                  class="w-full ps-4 pe-11 py-2.5 sm:py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/50 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-start"
+                />
+                <!-- Show/Hide Password Toggle -->
+                <button
+                  type="button"
+                  id="toggle-password-btn"
+                  class="absolute inset-y-0 end-0 px-3.5 flex items-center text-muted hover:text-foreground focus:outline-none focus-visible:text-primary transition-colors cursor-pointer"
+                  aria-label="Show password"
+                  title="Show/hide password"
+                >
+                  <!-- Eye Open Icon -->
+                  <svg id="eye-icon-open" class="w-4.5 h-4.5 block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  <!-- Eye Closed Icon -->
+                  <svg id="eye-icon-closed" class="w-4.5 h-4.5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                  </svg>
+                </button>
+              </div>
+              <p id="password-field-error" class="hidden text-[11px] text-red-500 mt-1 font-medium text-start">
+                Please enter your password (minimum 6 characters).
+              </p>
+            </div>
+
+            <!-- Remember Me -->
+            <div class="flex items-center justify-between pt-1">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="admin-remember"
+                  name="remember"
+                  class="w-4 h-4 rounded border-border text-primary focus:ring-primary/20 accent-[#6d40db] cursor-pointer"
+                />
+                <span class="text-xs text-muted hover:text-foreground transition-colors">Remember this browser</span>
+              </label>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="pt-2">
+              <button
+                type="submit"
+                id="submit-btn"
+                class="w-full py-3 sm:py-3.5 px-3 sm:px-6 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-lg hover:shadow-primary/30 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              >
+                <span id="submit-text">Sign In to Dashboard</span>
+                <svg id="submit-spinner" class="hidden animate-spin w-4.5 h-4.5 text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+              </button>
+            </div>
+          </form>
+
+          <!-- Security Notice -->
+          <div class="mt-6 pt-4 border-t border-border/50 text-center">
+            <p class="text-[11px] text-muted leading-relaxed">
+              Protected by encrypted cloud authentication (Supabase Auth).
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="py-4 px-4 text-center text-xs text-muted relative z-10 w-full max-w-full">
+      <span>© {new Date().getFullYear()} Nroma Marketing Agency. All rights reserved.</span>
+    </footer>
+
+    <!-- Client-Side Form Handler -->
+    <script>
+      // @ts-nocheck
+      (() => {
+        function initLoginPage() {
+          const form = document.getElementById('admin-login-form');
+          const emailInput = document.getElementById('admin-email');
+          const passwordInput = document.getElementById('admin-password');
+          const rememberInput = document.getElementById('admin-remember');
+          const togglePasswordBtn = document.getElementById('toggle-password-btn');
+          const eyeIconOpen = document.getElementById('eye-icon-open');
+          const eyeIconClosed = document.getElementById('eye-icon-closed');
+
+          const errorAlert = document.getElementById('login-error-alert');
+          const errorText = document.getElementById('login-error-text');
+          const emailError = document.getElementById('email-field-error');
+          const passwordError = document.getElementById('password-field-error');
+
+          const submitBtn = document.getElementById('submit-btn');
+          const submitText = document.getElementById('submit-text');
+          const submitSpinner = document.getElementById('submit-spinner');
+
+          if (!form) return;
+
+          // Toggle Password Visibility
+          if (togglePasswordBtn && passwordInput) {
+            togglePasswordBtn.addEventListener('click', () => {
+              const isPassword = passwordInput.type === 'password';
+              passwordInput.type = isPassword ? 'text' : 'password';
+              if (eyeIconOpen && eyeIconClosed) {
+                eyeIconOpen.classList.toggle('hidden', isPassword);
+                eyeIconClosed.classList.toggle('hidden', !isPassword);
+              }
+              togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+            });
+          }
+
+          // Handle Form Submission
+          form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Reset error states
+            errorAlert?.classList.add('hidden');
+            emailError?.classList.add('hidden');
+            passwordError?.classList.add('hidden');
+
+            const email = (emailInput?.value || '').trim();
+            const password = passwordInput?.value || '';
+            const remember = Boolean(rememberInput?.checked);
+
+            let hasError = false;
+
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+              emailError?.classList.remove('hidden');
+              hasError = true;
+            }
+
+            if (!password || password.length < 6) {
+              passwordError?.classList.remove('hidden');
+              hasError = true;
+            }
+
+            if (hasError) return;
+
+            // Loading state
+            submitBtn?.setAttribute('disabled', 'true');
+            submitSpinner?.classList.remove('hidden');
+            if (submitText) submitText.textContent = 'Verifying credentials...';
+
+            try {
+              const response = await fetch('/api/auth/login/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password, remember }),
+              });
+
+              const result = await response.json().catch(() => ({}));
+
+              if (response.ok && result.success) {
+                // Successful admin authentication -> redirect to English dashboard
+                window.location.href = '/en/dashboard/';
+              } else {
+                if (errorText) {
+                  errorText.textContent = result.errorEn || result.error || 'Authentication failed. Please try again.';
+                }
+                errorAlert?.classList.remove('hidden');
+                submitBtn?.removeAttribute('disabled');
+                submitSpinner?.classList.add('hidden');
+                if (submitText) submitText.textContent = 'Sign In to Dashboard';
+              }
+            } catch (err) {
+              if (errorText) {
+                errorText.textContent = 'Unable to connect to server. Please check your internet connection.';
+              }
+              errorAlert?.classList.remove('hidden');
+              submitBtn?.removeAttribute('disabled');
+              submitSpinner?.classList.add('hidden');
+              if (submitText) submitText.textContent = 'Sign In to Dashboard';
+            }
+          });
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initLoginPage);
+        } else {
+          initLoginPage();
+        }
+      })();
+    </script>
+  </body>
+</html>
+

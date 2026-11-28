@@ -1,0 +1,927 @@
+---
+/**
+ * Testimonials.astro
+ *
+ * Premium Nroma Agency Client Stories Showcase.
+ * Features:
+ * - Dynamic retrieval from Supabase database with fallback to default agency testimonials.
+ * - Progressive admin CRUD enhancement: Add, Edit, and Delete controls (visible only for authenticated admins).
+ * - Full support for both written text testimonials (with star ratings) and authentic client voice notes.
+ * - Centered spotlight slider with generous breathing room and responsive side chevrons.
+ * - WhatsApp-style custom voice note player with animated waveform bars and metadata duration.
+ * - Smooth cross-fade/slide transitions with dynamic pagination dots and touch swipe.
+ * - Full bilingual support (Arabic RTL & English LTR) and light/dark theme compatibility.
+ */
+import Container from '../ui/Container.astro';
+import { getLocaleFromUrl, t } from '../../lib/i18n/index.js';
+import { getTestimonials } from '../../lib/testimonials/index.js';
+import TestimonialAdminModal from './TestimonialAdminModal.astro';
+
+const locale = getLocaleFromUrl(Astro.url);
+const testimonials = await getTestimonials(locale);
+---
+
+<section
+  id="home-testimonials"
+  class="testimonials-section relative py-24 sm:py-32 bg-background text-foreground overflow-hidden border-t border-border/50"
+  aria-labelledby="testimonials-heading"
+>
+  <!-- Ambient background glow matching Nroma brand identity (pre-rendered radial-gradient, zero blur filter cost) -->
+  <div
+    class="testimonials-ambient-glow pointer-events-none absolute top-1/3 start-1/2 -translate-x-1/2 w-[700px] h-[450px] rounded-full -z-10 transform-gpu"
+    aria-hidden="true"
+  ></div>
+
+  <Container>
+    <!-- Section Header -->
+    <header class="testimonials-scroll-reveal text-center max-w-2xl mx-auto mb-4 sm:mb-5">
+      <!-- Category Eyebrow Badge -->
+      <div class="flex items-center justify-center gap-4 mb-4 sm:mb-6">
+        <span class="w-8 sm:w-12 h-[2px] bg-primary" aria-hidden="true"></span>
+        <span class="text-xs sm:text-sm font-semibold tracking-wider text-primary">
+          {t(locale, 'home.testimonials.badge')}
+        </span>
+      </div>
+
+      <div class="flex flex-col items-center justify-center gap-3 mb-3">
+        <h2
+          id="testimonials-heading"
+          class="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-foreground leading-snug font-heading"
+        >
+          {t(locale, 'home.testimonials.headline')}
+        </h2>
+
+        <!-- Admin Toolbar (Revealed ONLY for authenticated admins) -->
+        <div id="testimonials-admin-bar" class="hidden items-center justify-center gap-2 mt-1">
+          <button
+            type="button"
+            id="btn-add-testimonial-trigger"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-dark text-white text-xs font-bold shadow-md hover:shadow-primary/25 transition-all cursor-pointer select-none active:scale-95"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>{locale === 'ar' ? 'إضافة تقييم جديد' : 'Add Testimonial'}</span>
+          </button>
+        </div>
+      </div>
+
+      <p class="text-xs sm:text-sm text-muted leading-relaxed">
+        {t(locale, 'home.testimonials.tagline')}
+      </p>
+    </header>
+
+    <!-- ============================================================
+         CENTERED SPOTLIGHT SLIDER WITH GENEROUS WHITESPACE
+         ============================================================ -->
+    <div class="testimonials-scroll-reveal max-w-4xl mx-auto">
+      <!-- Slides Viewport Container with Vertically Centered Nav Buttons -->
+      <div class="relative px-10 sm:px-16 md:px-20">
+        <!-- Previous Button (Side Chevron) -->
+        <button
+          type="button"
+          id="spotlight-prev-btn"
+          class="testimonials-nav-btn absolute start-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-12 sm:h-12 flex items-center justify-center text-muted/70 hover:text-primary cursor-pointer focus-visible:outline-2 focus-visible:outline-primary select-none"
+          aria-label={locale === 'ar' ? 'الشهادة السابقة' : 'Previous testimonial'}
+        >
+          <svg class="w-6 h-6 sm:w-8 sm:h-8 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <!-- Next Button (Side Chevron) -->
+        <button
+          type="button"
+          id="spotlight-next-btn"
+          class="testimonials-nav-btn absolute end-0 top-1/2 -translate-y-1/2 z-20 w-8 h-8 sm:w-12 sm:h-12 flex items-center justify-center text-muted/70 hover:text-primary cursor-pointer focus-visible:outline-2 focus-visible:outline-primary select-none"
+          aria-label={locale === 'ar' ? 'الشهادة التالية' : 'Next testimonial'}
+        >
+          <svg class="w-6 h-6 sm:w-8 sm:h-8 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+
+        <!-- Slider Container Frame -->
+        <div
+          id="spotlight-slides-viewport"
+          class="relative w-full min-h-[160px] flex items-start justify-center overflow-hidden pt-1"
+        >
+          {testimonials.map((slide, idx) => (
+            <article
+              class={`spotlight-slide ${idx === 0 ? 'active' : ''} w-full flex flex-col items-center text-center select-none relative group/slide`}
+              data-slide-index={idx}
+              data-id={slide.id}
+              data-type={slide.type}
+              data-author-ar={slide.authorAr}
+              data-author-en={slide.authorEn}
+              data-role-ar={slide.roleAr}
+              data-role-en={slide.roleEn}
+              data-company-ar={slide.companyAr}
+              data-company-en={slide.companyEn}
+              data-quote-ar={slide.quoteAr}
+              data-quote-en={slide.quoteEn}
+              data-duration={slide.duration}
+              data-audio-url={slide.audioUrl}
+              data-rating={slide.rating}
+            >
+              <!-- Admin Actions Overlay for each slide (Revealed ONLY in admin session) -->
+              <div class="admin-slide-actions hidden absolute top-0 end-0 sm:end-2 z-30 items-center gap-1.5 opacity-90 hover:opacity-100 transition-opacity">
+                <!-- Edit Button -->
+                <button
+                  type="button"
+                  class="btn-edit-testimonial w-7 h-7 rounded-lg bg-neutral-900/90 hover:bg-primary text-white border border-white/10 flex items-center justify-center transition-colors shadow-md cursor-pointer"
+                  title={locale === 'ar' ? 'تعديل التقييم' : 'Edit Testimonial'}
+                  aria-label={locale === 'ar' ? `تعديل تقييم ${slide.author}` : `Edit ${slide.author}'s testimonial`}
+                  data-testimonial-id={slide.id}
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                </button>
+
+                <!-- Delete Button -->
+                <button
+                  type="button"
+                  class="btn-delete-testimonial w-7 h-7 rounded-lg bg-neutral-900/90 hover:bg-red-600 text-white border border-white/10 flex items-center justify-center transition-colors shadow-md cursor-pointer"
+                  title={locale === 'ar' ? 'حذف التقييم' : 'Delete Testimonial'}
+                  aria-label={locale === 'ar' ? `حذف تقييم ${slide.author}` : `Delete ${slide.author}'s testimonial`}
+                  data-testimonial-id={slide.id}
+                  data-author-name={slide.author}
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Accent top line -->
+              <div class={`w-10 h-1 rounded-full ${slide.type === 'audio' ? 'bg-accent mb-4' : 'bg-accent mb-5'}`}></div>
+
+              {slide.type === 'text' ? (
+                <>
+                  <div class="flex items-center justify-center gap-1.5 text-amber-400 mb-5" aria-label={`${slide.rating} out of 5 stars`}>
+                    {Array.from({ length: slide.rating || 5 }).map(() => (
+                      <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                      </svg>
+                    ))}
+                  </div>
+
+                  <blockquote class="text-sm sm:text-[15px] text-foreground/90 leading-relaxed max-w-xl mx-auto mb-6 px-4">
+                    “{slide.quote}”
+                  </blockquote>
+
+                  <footer class="flex items-center justify-center gap-3">
+                    <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-light text-white font-bold flex items-center justify-center shrink-0 shadow-sm text-sm ring-2 ring-primary/20">
+                      {slide.avatarText || slide.author.charAt(0)}
+                    </div>
+                    <div class="text-start">
+                      <h3 class="text-sm font-bold text-foreground leading-snug">
+                        {slide.author}
+                      </h3>
+                      <p class="text-xs text-muted mt-0.5">
+                        {slide.role} {slide.company ? `— ${slide.company}` : ''}
+                      </p>
+                    </div>
+                  </footer>
+                </>
+              ) : (
+                <>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent/25 text-foreground border border-accent/40 mb-5">
+                    <svg class="w-3.5 h-3.5 text-primary" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                      <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd" />
+                    </svg>
+                    {locale === 'ar' ? 'تسجيل صوتي موثّق للعميل' : 'Verified Client Voice Note'}
+                  </span>
+
+                  <div class="voice-player-card w-[245px] sm:w-[320px] max-w-full rounded-2xl bg-surface-elevated border border-border p-2.5 sm:p-3.5 px-3 sm:px-4 shadow-md mb-5">
+                    <div class="flex items-center gap-2.5 sm:gap-3.5">
+                      <button
+                        type="button"
+                        class="voice-play-btn w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary hover:bg-primary-light text-white flex items-center justify-center shrink-0 shadow-md shadow-primary/25 transition-transform active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-primary"
+                        aria-label={locale === 'ar' ? 'تشغيل التسجيل الصوتي' : 'Play voice note'}
+                      >
+                        <svg class="voice-play-icon w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 fill-current translate-x-0.5 rtl:-translate-x-0.5" viewBox="0 0 24 24">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                        <svg class="voice-pause-icon w-3.5 h-3.5 sm:w-4.5 sm:h-4.5 fill-current hidden" viewBox="0 0 24 24">
+                          <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                        </svg>
+                      </button>
+
+                      <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-0.5 sm:gap-1 h-5 sm:h-6 select-none py-0.5">
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-2 sm:h-2.5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-3.5 sm:h-4.5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-4.5 sm:h-6 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-2.5 sm:h-3.5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-4.5 sm:h-6 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-3.5 sm:h-4.5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-2 sm:h-2.5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-4 sm:h-5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-2.5 sm:h-3.5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-4.5 sm:h-6 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-2 sm:h-2.5 voice-bar transition-all duration-150"></span>
+                          <span class="w-0.5 sm:w-1 bg-muted/40 rounded-full h-3.5 sm:h-4.5 voice-bar transition-all duration-150"></span>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] sm:text-[11px] text-muted font-mono mt-0.5">
+                          <span class="voice-time-current">0:00</span>
+                          <span class="voice-time-total">{slide.duration || '0:15'}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <audio class="voice-audio-element" src={slide.audioUrl} preload="auto"></audio>
+                  </div>
+
+                  <footer>
+                    <h3 class="text-sm font-bold text-foreground leading-snug">
+                      {slide.author}
+                    </h3>
+                    <p class="text-xs text-muted mt-0.5">
+                      {slide.role} {slide.company ? `— ${slide.company}` : ''}
+                    </p>
+                  </footer>
+                </>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <!-- ============================================================
+           PAGINATION DOTS (Centered below)
+           ============================================================ -->
+      <nav
+        class="flex items-center justify-center gap-2 mt-4 sm:mt-5"
+        aria-label={locale === 'ar' ? 'التنقل بين الشهادات' : 'Testimonial slides'}
+      >
+        {testimonials.map((_, idx) => (
+          <button
+            type="button"
+            class={`spotlight-dot h-2 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-primary ${idx === 0 ? 'w-8 bg-primary' : 'w-2 bg-muted/30 hover:bg-muted/60'}`}
+            data-dot-index={idx}
+            aria-label={`${locale === 'ar' ? 'الشهادة' : 'Testimonial'} ${idx + 1}`}
+          />
+        ))}
+      </nav>
+    </div>
+
+    <!-- Admin Modal Component (Mounted for admins) -->
+    <TestimonialAdminModal locale={locale} />
+  </Container>
+</section>
+
+<style>
+  /* Section-level isolation — prevents paint from bleeding into adjacent sections */
+  .testimonials-section {
+    contain: layout paint;
+  }
+
+  /* Ambient glow: pre-rendered radial-gradient replaces expensive blur-[140px] CSS filter */
+  .testimonials-ambient-glow {
+    background: radial-gradient(
+      ellipse at center,
+      rgba(109, 64, 219, 0.10) 0%,
+      rgba(109, 64, 219, 0.05) 30%,
+      rgba(197, 168, 255, 0.04) 50%,
+      transparent 70%
+    );
+  }
+
+  /* Lightweight, GPU-accelerated Scroll Reveal (60/120 FPS pure composite) */
+  .testimonials-scroll-reveal {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    transition: opacity 0.5s ease-out, transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+    backface-visibility: hidden;
+  }
+
+  .testimonials-scroll-reveal.is-revealed {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  /* Navigation chevron buttons — specific GPU-friendly properties only */
+  .testimonials-nav-btn {
+    transform: translate3d(0, -50%, 0);
+    backface-visibility: hidden;
+    transition:
+      top 250ms cubic-bezier(0.25, 1, 0.5, 1),
+      color 200ms ease,
+      transform 200ms ease-out;
+  }
+
+  .testimonials-nav-btn:hover {
+    transform: translate3d(0, -50%, 0) scale(1.1);
+  }
+
+  .testimonials-nav-btn:active {
+    transform: translate3d(0, -50%, 0) scale(0.95);
+  }
+
+  /* Pagination dots — specific width/background transitions only */
+  .spotlight-dot {
+    transition:
+      width 300ms ease-out,
+      background-color 300ms ease-out;
+  }
+
+  /* Spotlight slides container (adaptive height to active slide) */
+  #spotlight-slides-viewport {
+    position: relative;
+    width: 100%;
+    min-height: 160px;
+    transition: min-height 300ms cubic-bezier(0.25, 1, 0.5, 1);
+    contain: layout paint;
+  }
+
+  /* Inactive slides are positioned absolute so they don't force container to max height */
+  .spotlight-slide {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    width: 100%;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translate3d(0, 8px, 0);
+    transition:
+      opacity 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+      transform 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+      visibility 0s 0.35s;
+    backface-visibility: hidden;
+    z-index: 1;
+  }
+
+  .spotlight-slide.active {
+    position: relative;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+    transition:
+      opacity 0.35s cubic-bezier(0.25, 1, 0.5, 1),
+      transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+    z-index: 2;
+  }
+
+  /* Waveform Animated Equalizer Bars */
+  @keyframes voiceWave {
+    0%, 100% {
+      transform: scaleY(0.35);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  .voice-bar {
+    transform-origin: bottom;
+  }
+
+  .voice-bar.is-animating {
+    animation: voiceWave 0.8s ease-in-out infinite;
+  }
+
+  .voice-bar:nth-child(2) { animation-delay: 0.1s; }
+  .voice-bar:nth-child(3) { animation-delay: 0.25s; }
+  .voice-bar:nth-child(4) { animation-delay: 0.4s; }
+  .voice-bar:nth-child(5) { animation-delay: 0.15s; }
+  .voice-bar:nth-child(6) { animation-delay: 0.35s; }
+  .voice-bar:nth-child(7) { animation-delay: 0.5s; }
+  .voice-bar:nth-child(8) { animation-delay: 0.2s; }
+  .voice-bar:nth-child(9) { animation-delay: 0.45s; }
+  .voice-bar:nth-child(10) { animation-delay: 0.1s; }
+  .voice-bar:nth-child(11) { animation-delay: 0.3s; }
+  .voice-bar:nth-child(12) { animation-delay: 0.55s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .testimonials-scroll-reveal,
+    .testimonials-nav-btn,
+    .spotlight-dot,
+    .spotlight-slide {
+      transition: none !important;
+      animation: none !important;
+      transform: none !important;
+    }
+    .testimonials-scroll-reveal {
+      opacity: 1 !important;
+    }
+    .voice-bar.is-animating {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script>
+  let cleanupSpotlightTestimonials: (() => void) | null = null;
+
+  function initSpotlightTestimonials(): void {
+    if (cleanupSpotlightTestimonials) {
+      cleanupSpotlightTestimonials();
+      cleanupSpotlightTestimonials = null;
+    }
+
+    const slides = document.querySelectorAll<HTMLElement>('.spotlight-slide');
+    const dots = document.querySelectorAll<HTMLButtonElement>('.spotlight-dot');
+    const prevBtn = document.getElementById('spotlight-prev-btn');
+    const nextBtn = document.getElementById('spotlight-next-btn');
+    const viewport = document.getElementById('spotlight-slides-viewport');
+
+    const totalSlides = slides.length;
+    if (totalSlides === 0) return;
+
+    let currentIndex = 0;
+
+    // Helper to find the main content element (voice player card or text quote)
+    const getSlideFocalElement = (slide: HTMLElement): HTMLElement => {
+      const audioCard = slide.querySelector('.voice-bar')?.closest('.rounded-2xl') as HTMLElement | null;
+      if (audioCard) return audioCard;
+
+      const quote = slide.querySelector('blockquote') as HTMLElement | null;
+      if (quote) return quote;
+
+      return slide;
+    };
+
+    // Dynamically center navigation arrows on the active review content
+    const updateNavPosition = (): void => {
+      const activeSlide = slides[currentIndex];
+      if (!activeSlide || !viewport || !prevBtn || !nextBtn) return;
+
+      const focalEl = getSlideFocalElement(activeSlide);
+      const viewportRect = viewport.getBoundingClientRect();
+      const focalRect = focalEl.getBoundingClientRect();
+
+      if (focalRect.height > 0 && viewportRect.height > 0) {
+        const centerY = (focalRect.top + focalRect.height / 2) - viewportRect.top;
+        const roundedCenter = Math.round(centerY);
+        prevBtn.style.top = `${roundedCenter}px`;
+        nextBtn.style.top = `${roundedCenter}px`;
+      }
+
+      // Smoothly adapt viewport height to current active slide content
+      const slideHeight = activeSlide.offsetHeight;
+      if (slideHeight > 0) {
+        viewport.style.minHeight = `${slideHeight}px`;
+      }
+    };
+
+    // Detect RTL mode safely
+    const isRTL = () =>
+      document.documentElement.dir === 'rtl' ||
+      document.documentElement.getAttribute('lang') === 'ar';
+
+    const showSlide = (index: number) => {
+      // Pause media scoped to this section only
+      const sectionEl = document.getElementById('home-testimonials');
+      if (sectionEl) {
+        sectionEl.querySelectorAll('audio').forEach((a) => a.pause());
+      }
+
+      currentIndex = (index + totalSlides) % totalSlides;
+
+      // Dynamically center nav arrows on the active review content
+      updateNavPosition();
+      requestAnimationFrame(updateNavPosition);
+
+      // Promote transitioning slides to GPU compositor layers briefly
+      slides.forEach((slide, idx) => {
+        slide.style.willChange = 'opacity, transform';
+        if (idx === currentIndex) {
+          slide.classList.add('active');
+        } else {
+          slide.classList.remove('active');
+        }
+      });
+
+      // Clean up will-change after transition completes
+      setTimeout(() => {
+        slides.forEach((slide) => {
+          slide.style.willChange = '';
+        });
+      }, 500);
+
+      // Update dots
+      dots.forEach((dot, idx) => {
+        if (idx === currentIndex) {
+          dot.classList.add('w-8', 'bg-primary');
+          dot.classList.remove('w-2', 'bg-muted/30');
+        } else {
+          dot.classList.remove('w-8', 'bg-primary');
+          dot.classList.add('w-2', 'bg-muted/30');
+        }
+      });
+
+      // Autoplay voice note if the active slide has audio
+      const activeSlide = slides[currentIndex];
+      const activeAudio = activeSlide?.querySelector<HTMLAudioElement>('.voice-audio-element');
+      if (activeAudio) {
+        activeAudio.currentTime = 0;
+        setTimeout(() => {
+          if (activeSlide.classList.contains('active')) {
+            activeAudio.play().catch((err) => {
+              console.debug('Autoplay waiting for user gesture:', err);
+            });
+          }
+        }, 120);
+      }
+    };
+
+    // Next & Prev handlers (respecting RTL)
+    const onNext = () => {
+      showSlide(currentIndex + 1);
+    };
+
+    const onPrev = () => {
+      showSlide(currentIndex - 1);
+    };
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', isRTL() ? onPrev : onNext);
+    }
+    if (prevBtn) {
+      prevBtn.addEventListener('click', isRTL() ? onNext : onPrev);
+    }
+
+    // Dots click handlers
+    dots.forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const idx = Number(dot.getAttribute('data-dot-index'));
+        if (!isNaN(idx)) {
+          showSlide(idx);
+        }
+      });
+    });
+
+    // Touch swipe support for mobile
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchEndX = 0;
+    let touchEndY = 0;
+
+    const onTouchStart = (e: TouchEvent) => {
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      touchEndX = e.changedTouches[0].clientX;
+      touchEndY = e.changedTouches[0].clientY;
+      handleSwipe();
+    };
+
+    const handleSwipe = () => {
+      const diffX = touchEndX - touchStartX;
+      const diffY = touchEndY - touchStartY;
+      if (Math.abs(diffY) >= Math.abs(diffX) || Math.abs(diffX) < 60) {
+        return;
+      }
+      if (diffX > 0) {
+        isRTL() ? onNext() : onPrev();
+      } else {
+        isRTL() ? onPrev() : onNext();
+      }
+    };
+
+    if (viewport) {
+      viewport.addEventListener('touchstart', onTouchStart, { passive: true });
+      viewport.addEventListener('touchend', onTouchEnd, { passive: true });
+    }
+
+    // Trackpad horizontal scroll support
+    let wheelCooldown = false;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > 28 && !wheelCooldown) {
+        wheelCooldown = true;
+        if (e.deltaX > 0) {
+          isRTL() ? onPrev() : onNext();
+        } else {
+          isRTL() ? onNext() : onPrev();
+        }
+        setTimeout(() => {
+          wheelCooldown = false;
+        }, 450);
+      }
+    };
+    if (viewport) {
+      viewport.addEventListener('wheel', onWheel, { passive: true });
+    }
+
+    // Keyboard navigation
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') {
+        isRTL() ? onPrev() : onNext();
+      } else if (e.key === 'ArrowLeft') {
+        isRTL() ? onNext() : onPrev();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    // Voice Note Audio Players Logic (supports multiple audio cards)
+    const formatTime = (secs: number): string => {
+      if (isNaN(secs) || secs < 0) return '0:00';
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    };
+
+    const audioCards = document.querySelectorAll<HTMLElement>('.voice-player-card');
+    audioCards.forEach((card) => {
+      const playBtn = card.querySelector('.voice-play-btn');
+      const playIcon = card.querySelector('.voice-play-icon');
+      const pauseIcon = card.querySelector('.voice-pause-icon');
+      const audio = card.querySelector<HTMLAudioElement>('.voice-audio-element');
+      const timeCurrent = card.querySelector('.voice-time-current');
+      const timeTotal = card.querySelector('.voice-time-total');
+      const waveBars = card.querySelectorAll<HTMLElement>('.voice-bar');
+
+      if (!audio || !playBtn) return;
+
+      audio.addEventListener('loadedmetadata', () => {
+        if (timeTotal && audio.duration) {
+          timeTotal.textContent = formatTime(audio.duration);
+        }
+      });
+
+      audio.addEventListener('timeupdate', () => {
+        if (timeCurrent) timeCurrent.textContent = formatTime(audio.currentTime);
+        if (audio.duration) {
+          const ratio = audio.currentTime / audio.duration;
+          const activeIndex = Math.floor(ratio * waveBars.length);
+          waveBars.forEach((bar, idx) => {
+            if (idx <= activeIndex) {
+              bar.classList.add('!bg-primary');
+            } else {
+              bar.classList.remove('!bg-primary');
+            }
+          });
+        }
+      });
+
+      audio.addEventListener('play', () => {
+        // Pause all other audio players
+        document.querySelectorAll<HTMLAudioElement>('.voice-audio-element').forEach((otherAudio) => {
+          if (otherAudio !== audio && !otherAudio.paused) {
+            otherAudio.pause();
+          }
+        });
+        playIcon?.classList.add('hidden');
+        pauseIcon?.classList.remove('hidden');
+        waveBars.forEach((bar) => bar.classList.add('is-animating'));
+      });
+
+      audio.addEventListener('pause', () => {
+        playIcon?.classList.remove('hidden');
+        pauseIcon?.classList.add('hidden');
+        waveBars.forEach((bar) => bar.classList.remove('is-animating'));
+      });
+
+      audio.addEventListener('ended', () => {
+        playIcon?.classList.remove('hidden');
+        pauseIcon?.classList.add('hidden');
+        waveBars.forEach((bar) => {
+          bar.classList.remove('is-animating');
+          bar.classList.remove('!bg-primary');
+        });
+        if (timeCurrent) timeCurrent.textContent = '0:00';
+
+        // Auto-advance to the next testimonial slide after a gentle pause
+        setTimeout(() => {
+          const currentSlide = audio.closest('.spotlight-slide');
+          if (currentSlide && currentSlide.classList.contains('active')) {
+            onNext();
+          }
+        }, 1200);
+      });
+
+      playBtn.addEventListener('click', () => {
+        if (audio.paused) {
+          const sectionEl = document.getElementById('home-testimonials');
+          if (sectionEl) {
+            sectionEl.querySelectorAll('audio').forEach((a) => {
+              if (a !== audio) a.pause();
+            });
+          }
+          audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
+      });
+    });
+
+    // Initial arrow alignment and dynamic height calculation
+    updateNavPosition();
+    requestAnimationFrame(updateNavPosition);
+    window.addEventListener('resize', updateNavPosition);
+
+    // Scroll reveal observer
+    const revealElements = document.querySelectorAll('.testimonials-scroll-reveal');
+    let revealObserver: IntersectionObserver | null = null;
+    if ('IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver(
+        (entries, observer) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const el = entry.target as HTMLElement;
+              el.style.willChange = 'opacity, transform';
+              el.classList.add('is-revealed');
+              observer.unobserve(el);
+              setTimeout(() => {
+                el.style.willChange = '';
+              }, 600);
+            }
+          });
+        },
+        { threshold: 0.05, rootMargin: '0px 0px 80px 0px' }
+      );
+      revealElements.forEach((el) => revealObserver!.observe(el));
+    } else {
+      revealElements.forEach((el) => el.classList.add('is-revealed'));
+    }
+
+    // Pause audio when section is scrolled out of view, and autoplay when scrolled into view
+    const section = document.getElementById('home-testimonials');
+    let mediaObserver: IntersectionObserver | null = null;
+    if (section && 'IntersectionObserver' in window) {
+      mediaObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const secEl = document.getElementById('home-testimonials');
+            if (!entry.isIntersecting) {
+              if (secEl) {
+                secEl.querySelectorAll('audio').forEach((a) => a.pause());
+              }
+            } else {
+              // Section entered view: autoplay active slide voice note if available
+              const activeSlide = slides[currentIndex];
+              const activeAudio = activeSlide?.querySelector<HTMLAudioElement>('.voice-audio-element');
+              if (activeAudio && activeAudio.paused) {
+                activeAudio.play().catch(() => {});
+              }
+            }
+          });
+        },
+        { threshold: 0.2 }
+      );
+      mediaObserver.observe(section);
+    }
+
+    // User gesture listener to unlock browser autoplay restriction on initial arrival
+    const onFirstUserGesture = () => {
+      const rect = section?.getBoundingClientRect();
+      const inView = rect && rect.top < window.innerHeight && rect.bottom > 0;
+      if (inView) {
+        const activeSlide = slides[currentIndex];
+        const activeAudio = activeSlide?.querySelector<HTMLAudioElement>('.voice-audio-element');
+        if (activeAudio && activeAudio.paused) {
+          activeAudio.play().catch(() => {});
+        }
+      }
+    };
+    ['click', 'touchstart', 'keydown'].forEach((evt) => {
+      window.addEventListener(evt, onFirstUserGesture, { once: true, passive: true });
+    });
+
+    // Progressive Admin Check & Actions Wiring
+    (async function checkTestimonialsAdmin() {
+      try {
+        const res = await fetch('/api/admin/auth-status/', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.isAdmin) {
+          // Reveal Add button in header
+          const adminBar = document.getElementById('testimonials-admin-bar');
+          if (adminBar) {
+            adminBar.classList.remove('hidden');
+            adminBar.classList.add('flex');
+          }
+
+          // Reveal Edit & Delete buttons on all slides
+          document.querySelectorAll('.admin-slide-actions').forEach((actions) => {
+            actions.classList.remove('hidden');
+            actions.classList.add('flex');
+          });
+
+          // Bind Add button
+          const addBtn = document.getElementById('btn-add-testimonial-trigger');
+          if (addBtn && !(addBtn as any)._bound) {
+            (addBtn as any)._bound = true;
+            addBtn.addEventListener('click', (e) => {
+              e.preventDefault();
+              if ((window as any).openTestimonialAdminModal) {
+                (window as any).openTestimonialAdminModal('create');
+              }
+            });
+          }
+
+          // Bind Edit buttons
+          document.querySelectorAll('.btn-edit-testimonial').forEach((btn) => {
+            if ((btn as any)._bound) return;
+            (btn as any)._bound = true;
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const slide = btn.closest('.spotlight-slide') as HTMLElement;
+              if (!slide || !(window as any).openTestimonialAdminModal) return;
+
+              const slideData = {
+                id: slide.getAttribute('data-id'),
+                type: slide.getAttribute('data-type') || 'text',
+                authorAr: slide.getAttribute('data-author-ar') || '',
+                authorEn: slide.getAttribute('data-author-en') || '',
+                roleAr: slide.getAttribute('data-role-ar') || '',
+                roleEn: slide.getAttribute('data-role-en') || '',
+                companyAr: slide.getAttribute('data-company-ar') || '',
+                companyEn: slide.getAttribute('data-company-en') || '',
+                quoteAr: slide.getAttribute('data-quote-ar') || '',
+                quoteEn: slide.getAttribute('data-quote-en') || '',
+                duration: slide.getAttribute('data-duration') || '',
+                audioUrl: slide.getAttribute('data-audio-url') || '',
+                rating: Number(slide.getAttribute('data-rating')) || 5,
+              };
+
+              (window as any).openTestimonialAdminModal('edit', slideData);
+            });
+          });
+
+          // Bind Delete buttons
+          document.querySelectorAll('.btn-delete-testimonial').forEach((btn) => {
+            if ((btn as any)._bound) return;
+            (btn as any)._bound = true;
+            btn.addEventListener('click', async (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              const id = btn.getAttribute('data-testimonial-id');
+              const author = btn.getAttribute('data-author-name') || '';
+
+              const confirmed = window.confirm(
+                isRTL()
+                  ? `هل أنت متأكد من حذف تقييم (${author}) نهائياً؟`
+                  : `Are you sure you want to permanently delete (${author})'s testimonial?`
+              );
+              if (!confirmed || !id) return;
+
+              try {
+                const deleteRes = await fetch(`/api/admin/testimonials/${id}/`, {
+                  method: 'DELETE',
+                  credentials: 'same-origin',
+                });
+                const result = await deleteRes.json().catch(() => ({}));
+                if (deleteRes.ok && result.success) {
+                  alert(isRTL() ? 'تم حذف التقييم بنجاح' : 'Testimonial deleted successfully');
+                  window.location.reload();
+                } else {
+                  alert(result.error || (isRTL() ? 'فشل حذف التقييم' : 'Failed to delete'));
+                }
+              } catch (_) {
+                alert(isRTL() ? 'تعذر الاتصال بالخادم' : 'Network error');
+              }
+            });
+          });
+        }
+      } catch (_) {}
+    })();
+
+    cleanupSpotlightTestimonials = () => {
+      ['click', 'touchstart', 'keydown'].forEach((evt) => {
+        window.removeEventListener(evt, onFirstUserGesture);
+      });
+      if (revealObserver) {
+        revealObserver.disconnect();
+        revealObserver = null;
+      }
+      if (mediaObserver) {
+        mediaObserver.disconnect();
+        mediaObserver = null;
+      }
+      const cleanupSec = document.getElementById('home-testimonials');
+      if (cleanupSec) {
+        cleanupSec.querySelectorAll('audio').forEach((a) => a.pause());
+      }
+      if (nextBtn) nextBtn.removeEventListener('click', isRTL() ? onPrev : onNext);
+      if (prevBtn) prevBtn.removeEventListener('click', isRTL() ? onNext : onPrev);
+      if (viewport) {
+        viewport.removeEventListener('touchstart', onTouchStart);
+        viewport.removeEventListener('touchend', onTouchEnd);
+        viewport.removeEventListener('wheel', onWheel);
+      }
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', updateNavPosition);
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSpotlightTestimonials, { once: true });
+  } else {
+    initSpotlightTestimonials();
+  }
+  document.addEventListener('astro:page-load', initSpotlightTestimonials);
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanupSpotlightTestimonials) {
+      cleanupSpotlightTestimonials();
+      cleanupSpotlightTestimonials = null;
+    }
+  });
+</script>

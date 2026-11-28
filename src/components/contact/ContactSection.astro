@@ -1,0 +1,551 @@
+---
+/**
+ * ContactSection.astro
+ *
+ * Naroma Agency — Official Bilingual Contact Section
+ * Features:
+ * - Direct contact details (Email, Headquarters, SLA Response Time)
+ * - Official Social Channels (Instagram, TikTok, LinkedIn)
+ * - Accessible, responsive, validated Contact Form with PhoneInput
+ * - Submits securely to /api/contact/ via Resend
+ */
+import Container from '../ui/Container.astro';
+import PhoneInput from '../ui/PhoneInput.astro';
+import { t } from '../../lib/i18n/index.js';
+
+interface Props {
+  locale: 'ar' | 'en';
+}
+
+const { locale } = Astro.props;
+
+// Official Verified Social Links
+const socialChannels = [
+  {
+    name: t(locale, 'contact.social.instagram'),
+    handle: '@nroma.marketing',
+    href: 'https://www.instagram.com/nroma.marketing?rpxt=MTZjZHR4M3BxdXI1aA%3D%3D&utm_source=qr',
+    cardHover: 'hover:border-pink-500/50 hover:bg-surface-elevated',
+    iconBg: 'bg-pink-500/10 dark:bg-pink-500/20 text-pink-600 dark:text-pink-400 border border-pink-500/20 dark:border-pink-500/30',
+    iconType: 'instagram',
+  },
+  {
+    name: t(locale, 'contact.social.tiktok'),
+    handle: '@nromamarketing',
+    href: 'https://www.tiktok.com/@nromamarketing?_r=1&_t=ZS-9AWJUoKR7O1',
+    cardHover: 'hover:border-neutral-400/50 hover:bg-surface-elevated',
+    iconBg: 'bg-neutral-500/10 dark:bg-white/15 text-foreground dark:text-white border border-neutral-500/20 dark:border-white/20',
+    iconType: 'tiktok',
+  },
+  {
+    name: t(locale, 'contact.social.linkedin'),
+    handle: locale === 'ar' ? 'وكالة ناروما للتسويق' : 'Naroma Marketing Agency',
+    href: 'https://www.linkedin.com/company/nroma-marketing-agency-%D9%88%D9%83%D8%A7%D9%84%D8%A9-%D9%86%D8%A7%D8%B1%D9%88%D9%85%D8%A7-%D9%84%D9%84%D8%AA%D8%B3%D9%88%D9%8A%D9%82/',
+    cardHover: 'hover:border-blue-500/50 hover:bg-surface-elevated',
+    iconBg: 'bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 dark:border-blue-500/30',
+    iconType: 'linkedin',
+  },
+];
+---
+
+<section class="relative py-10 sm:py-20 overflow-hidden min-h-[90vh] flex items-center">
+  <!-- Subtle ambient background glows -->
+  <div class="pointer-events-none absolute -top-40 start-1/4 -translate-x-1/2 w-[550px] h-[550px] rounded-full bg-primary/10 blur-3xl" aria-hidden="true"></div>
+  <div class="pointer-events-none absolute bottom-10 end-10 w-[450px] h-[450px] rounded-full bg-accent/5 blur-3xl" aria-hidden="true"></div>
+
+  <Container>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+      
+      <!-- ============================================================
+           LEFT / START COLUMN: Brand Story, Contact Info & Socials
+           ============================================================ -->
+      <div class="lg:col-span-5 flex flex-col justify-between space-y-8">
+        
+        <div>
+          <!-- Badge -->
+          <div class="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
+              <span class="w-8 sm:w-12 h-[2px] bg-primary" aria-hidden="true"></span>
+              <span class="text-xs sm:text-sm font-semibold tracking-wider text-primary">
+           { t(locale, 'contact.badge')}
+            </span>
+          </div>
+
+          <!-- Headline -->
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground tracking-tight leading-[1.5] mb-6">
+            {t(locale, 'contact.headline')}{' '}
+            <span class="text-primary inline-block">
+              {t(locale, 'contact.headlineHighlight')}
+            </span>
+          </h1>
+
+          <!-- Description -->
+          <p class="text-sm md:text-base text-muted leading-relaxed max-w-xl">
+            {t(locale, 'contact.description')}
+          </p>
+        </div>
+
+        <!-- Direct Info List -->
+        <div class="space-y-4 pt-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-muted">
+            {t(locale, 'contact.info.title')}
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
+            <!-- Email -->
+            <a
+              href="mailto:marketing@nroma.co"
+              class="group flex items-center gap-4 p-4 rounded-2xl bg-surface border border-border/80 hover:border-primary/50 hover:bg-surface-elevated transition-all duration-200"
+            >
+              <div class="w-11 h-11 rounded-xl bg-primary/10 group-hover:bg-primary group-hover:text-white text-primary flex items-center justify-center shrink-0 transition-colors">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="block text-xs font-medium text-muted">{t(locale, 'contact.info.email')}</span>
+                <span class="block text-sm sm:text-base font-bold text-foreground group-hover:text-primary transition-colors truncate">
+                  marketing@nroma.co
+                </span>
+              </div>
+            </a>
+
+            <!-- Headquarters Location -->
+            <div class="flex items-center gap-4 p-4 rounded-2xl bg-surface border border-border/80">
+              <div class="w-11 h-11 rounded-xl bg-accent/20 text-foreground flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="block text-xs font-medium text-muted">{t(locale, 'contact.info.location')}</span>
+                <span class="block text-sm font-semibold text-foreground leading-snug">
+                  {t(locale, 'contact.info.locationValue')}
+                </span>
+              </div>
+            </div>
+
+            <!-- Response SLA -->
+            <div class="flex items-center gap-4 p-4 rounded-2xl bg-surface border border-border/80">
+              <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <span class="block text-xs font-medium text-muted">{t(locale, 'contact.info.response')}</span>
+                <span class="block text-sm font-semibold text-foreground leading-snug">
+                  {t(locale, 'contact.info.responseValue')}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official Social Channels Cards -->
+        <div class="space-y-3.5 pt-2">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-muted">
+            {t(locale, 'contact.social.title')}
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
+            {socialChannels.map((item) => (
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class:list={[
+                  'group flex items-center justify-between p-3.5 rounded-xl bg-surface border border-border/80 transition-all duration-200 hover:scale-[1.01]',
+                  item.cardHover,
+                ]}
+                aria-label={`${item.name} (${item.handle})`}
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class:list={[
+                    'w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-all duration-200',
+                    item.iconBg,
+                  ]}>
+                    {item.iconType === 'instagram' && (
+                      <svg class="w-4.5 h-4.5 fill-current" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+                      </svg>
+                    )}
+                    {item.iconType === 'tiktok' && (
+                      <svg class="w-4.5 h-4.5 fill-current" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 2.89 3.49 2.72 1.34-.08 2.55-.99 2.94-2.27.18-.51.24-1.07.24-1.61V.02h.04z" />
+                      </svg>
+                    )}
+                    {item.iconType === 'linkedin' && (
+                      <svg class="w-4.5 h-4.5 fill-current" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                      </svg>
+                    )}
+                  </div>
+                  <div class="min-w-0">
+                    <span class="block text-xs font-bold text-foreground leading-tight truncate">
+                      {item.name}
+                    </span>
+                    <span class="block text-[11px] text-muted truncate" dir="ltr">
+                      {item.handle}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="text-muted group-hover:text-primary transition-colors ps-2 shrink-0">
+                  <svg class="w-4 h-4 rtl:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ============================================================
+           RIGHT / END COLUMN: Contact Form Card
+           ============================================================ -->
+      <div class="lg:col-span-7">
+        <div class="relative bg-surface-elevated border border-border/80 rounded-3xl shadow-2xl p-6 sm:p-10">
+          
+          <!-- Top Accent Gradient Line -->
+          <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary via-primary-light to-accent rounded-t-3xl"></div>
+
+          <!-- Card Header -->
+          <header class="mb-8">
+            <h2 class="text-xl sm:text-2xl font-bold font-heading text-foreground tracking-tight leading-snug mb-2">
+              {t(locale, 'contact.form.title')}
+            </h2>
+            <p class="text-xs sm:text-sm text-muted leading-relaxed">
+              {t(locale, 'contact.form.subtitle')}
+            </p>
+          </header>
+
+          <!-- The Form -->
+          <form id="naroma-contact-form" class="space-y-5" novalidate>
+            <!-- Honeypot anti-spam -->
+            <input type="text" name="_hp" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+            <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" id="contact-source-url" name="sourceUrl" value="" />
+
+            <!-- Row 1: Full Name & Email -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              
+              <!-- Full Name -->
+              <div>
+                <label for="contact-name" class="block text-xs sm:text-sm font-semibold text-foreground mb-1.5 sm:mb-2 text-start">
+                  {t(locale, 'contact.form.nameLabel')} <span class="text-primary">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="contact-name"
+                  name="name"
+                  required
+                  minlength="2"
+                  maxlength="100"
+                  placeholder={t(locale, 'contact.form.namePlaceholder')}
+                  class="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/60 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-start"
+                  autocomplete="name"
+                />
+                <p id="contact-name-error" class="hidden text-xs text-red-500 mt-1.5 font-medium leading-tight text-start">
+                  {t(locale, 'contact.form.nameError')}
+                </p>
+              </div>
+
+              <!-- Email Address -->
+              <div>
+                <label for="contact-email" class="block text-xs sm:text-sm font-semibold text-foreground mb-1.5 sm:mb-2 text-start">
+                  {t(locale, 'contact.form.emailLabel')} <span class="text-primary">*</span>
+                </label>
+                <input
+                  type="email"
+                  id="contact-email"
+                  name="email"
+                  required
+                  placeholder={t(locale, 'contact.form.emailPlaceholder')}
+                  class="w-full px-4 py-2.5 sm:py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/60 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-start"
+                  autocomplete="email"
+                  dir="ltr"
+                />
+                <p id="contact-email-error" class="hidden text-xs text-red-500 mt-1.5 font-medium leading-tight text-start">
+                  {t(locale, 'contact.form.emailError')}
+                </p>
+              </div>
+
+            </div>
+
+            <!-- Row 2: Phone Number & Service Focus -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              
+              <!-- Phone Number Component -->
+              <PhoneInput
+                id="contact-phone"
+                name="phone"
+                label={t(locale, 'contact.form.phoneLabel')}
+                errorId="contact-phone-error"
+                errorText={t(locale, 'contact.form.phoneError')}
+                locale={locale}
+                initialCountry="sa"
+                required={true}
+              />
+
+              <!-- Service of Interest -->
+              <div>
+                <label for="contact-service" class="block text-xs sm:text-sm font-semibold text-foreground mb-1.5 sm:mb-2 text-start">
+                  {t(locale, 'contact.form.serviceLabel')}
+                </label>
+                <div class="relative group">
+                  <select
+                    id="contact-service"
+                    name="service"
+                    class="w-full ps-3.5 sm:ps-4 pe-11 py-2.5 sm:py-3 rounded-xl bg-surface border border-border text-foreground text-xs sm:text-[13px] font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all appearance-none cursor-pointer"
+                  >
+                    <option value={t(locale, 'contact.form.serviceGeneral')}>
+                      {t(locale, 'contact.form.serviceGeneral')}
+                    </option>
+                    <option value={t(locale, 'contact.form.serviceBrand')}>
+                      {t(locale, 'contact.form.serviceBrand')}
+                    </option>
+                    <option value={t(locale, 'contact.form.serviceCampaigns')}>
+                      {t(locale, 'contact.form.serviceCampaigns')}
+                    </option>
+                    <option value={t(locale, 'contact.form.serviceContent')}>
+                      {t(locale, 'contact.form.serviceContent')}
+                    </option>
+                    <option value={t(locale, 'contact.form.serviceDigital')}>
+                      {t(locale, 'contact.form.serviceDigital')}
+                    </option>
+                  </select>
+                  <div class="pointer-events-none absolute inset-y-0 end-3 sm:end-3.5 flex items-center">
+                    <div class="w-6 h-6 rounded-lg bg-border/40 dark:bg-white/5 flex items-center justify-center text-muted group-hover:text-primary transition-colors">
+                      <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Row 3: Message / Project Brief -->
+            <div>
+              <label for="contact-message" class="block text-xs sm:text-sm font-semibold text-foreground mb-1.5 sm:mb-2 text-start">
+                {t(locale, 'contact.form.messageLabel')} <span class="text-primary">*</span>
+              </label>
+              <textarea
+                id="contact-message"
+                name="message"
+                required
+                minlength="10"
+                maxlength="3000"
+                rows="4"
+                placeholder={t(locale, 'contact.form.messagePlaceholder')}
+                class="w-full px-4 py-3 rounded-xl bg-surface border border-border text-foreground placeholder:text-muted/60 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all resize-none text-start leading-relaxed"
+              ></textarea>
+              <p id="contact-message-error" class="hidden text-xs text-red-500 mt-1.5 font-medium leading-tight text-start">
+                {t(locale, 'contact.form.messageError')}
+              </p>
+            </div>
+
+            <!-- Privacy Guarantee Badge -->
+            <div class="p-3.5 rounded-xl bg-surface/70 border border-border/70 text-xs text-muted leading-relaxed flex items-start gap-2.5">
+              <svg class="w-4 h-4 text-primary shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+              <span>{t(locale, 'contact.form.privacyNotice')}</span>
+            </div>
+
+            <!-- Alert: Error State -->
+            <div id="contact-status-error" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 text-xs">
+              <strong class="block font-bold text-sm mb-1">{t(locale, 'contact.form.errorTitle')}</strong>
+              <span id="contact-error-text">{t(locale, 'contact.form.errorMessage')}</span>
+            </div>
+
+            <!-- Alert: Success State -->
+            <div id="contact-status-success" class="hidden p-6 sm:p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-center space-y-3.5">
+              <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
+                <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h3 class="font-bold font-heading text-xl text-foreground">
+                {t(locale, 'contact.form.successTitle')}
+              </h3>
+              <p class="text-xs sm:text-sm text-muted leading-relaxed max-w-md mx-auto">
+                {t(locale, 'contact.form.successMessage')}
+              </p>
+              <div class="pt-2">
+                <a
+                  href={locale === 'ar' ? '/ar/' : '/en/'}
+                  class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-dark text-white font-bold text-xs transition-colors"
+                >
+                  {t(locale, 'contact.form.successAction')}
+                </a>
+              </div>
+            </div>
+
+            <!-- Submit Button Container -->
+            <div class="pt-2" id="contact-submit-container">
+              <button
+                type="submit"
+                id="contact-submit-btn"
+                class="w-full py-4 px-6 rounded-xl bg-primary hover:bg-primary-dark text-white font-bold text-sm flex items-center justify-center gap-3 transition-all shadow-lg hover:shadow-primary/30 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed select-none"
+              >
+                <span id="contact-submit-text">{t(locale, 'contact.form.submitBtn')}</span>
+                <svg id="contact-submit-spinner" class="hidden animate-spin w-5 h-5 text-white" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+    </div>
+  </Container>
+</section>
+
+<script>
+  (() => {
+    function initContactForm() {
+      const form = document.getElementById('naroma-contact-form') as HTMLFormElement | null;
+      const nameInput = document.getElementById('contact-name') as HTMLInputElement | null;
+      const emailInput = document.getElementById('contact-email') as HTMLInputElement | null;
+      const phoneInput = document.getElementById('contact-phone') as HTMLInputElement | null;
+      const serviceSelect = document.getElementById('contact-service') as HTMLSelectElement | null;
+      const messageInput = document.getElementById('contact-message') as HTMLTextAreaElement | null;
+
+      const nameError = document.getElementById('contact-name-error');
+      const emailError = document.getElementById('contact-email-error');
+      const phoneError = document.getElementById('contact-phone-error');
+      const messageError = document.getElementById('contact-message-error');
+
+      const statusError = document.getElementById('contact-status-error');
+      const statusSuccess = document.getElementById('contact-status-success');
+      const errorTextElem = document.getElementById('contact-error-text');
+
+      const submitBtn = document.getElementById('contact-submit-btn');
+      const submitSpinner = document.getElementById('contact-submit-spinner');
+      const submitContainer = document.getElementById('contact-submit-container');
+      const sourceUrlInput = document.getElementById('contact-source-url') as HTMLInputElement | null;
+
+      if (!form) return;
+
+      if (sourceUrlInput) {
+        sourceUrlInput.value = window.location.href;
+      }
+
+      function validateEmail(email: string) {
+        return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/.test(email.trim());
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Reset error messages
+        nameError?.classList.add('hidden');
+        emailError?.classList.add('hidden');
+        phoneError?.classList.add('hidden');
+        messageError?.classList.add('hidden');
+        statusError?.classList.add('hidden');
+
+        const name = (nameInput?.value || '').trim();
+        const email = (emailInput?.value || '').trim();
+        const iti = (phoneInput as any)?._iti;
+        const fullPhone = iti?.getNumber() || (phoneInput?.value || '').trim();
+        const service = serviceSelect?.value || 'استشارة عامة';
+        const message = (messageInput?.value || '').trim();
+
+        const formElements = form.elements as any;
+        const hp = formElements['_hp']?.value || '';
+        const locale = formElements['locale']?.value || 'ar';
+
+        let hasError = false;
+
+        // Name validation
+        if (name.length < 2) {
+          nameError?.classList.remove('hidden');
+          hasError = true;
+        }
+
+        // Email validation
+        if (!validateEmail(email)) {
+          emailError?.classList.remove('hidden');
+          hasError = true;
+        }
+
+        // Phone validation
+        const phoneDigits = fullPhone.replace(/[\s\-\(\)]/g, '');
+        const isPhoneValid = iti
+          ? (iti.isValidNumber() || /^\+?[0-9]{7,15}$/.test(phoneDigits))
+          : /^\+?[0-9]{7,15}$/.test(phoneDigits);
+
+        if (!phoneDigits || !isPhoneValid) {
+          phoneError?.classList.remove('hidden');
+          hasError = true;
+        }
+
+        // Message validation
+        if (message.length < 10) {
+          messageError?.classList.remove('hidden');
+          hasError = true;
+        }
+
+        if (hasError) return;
+
+        // Submit state
+        submitBtn?.setAttribute('disabled', 'true');
+        submitSpinner?.classList.remove('hidden');
+
+        try {
+          const res = await fetch('/api/contact/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name,
+              email,
+              phone: fullPhone,
+              service,
+              message,
+              locale,
+              sourceUrl: window.location.href,
+              _hp: hp,
+            }),
+          });
+
+          const data = await res.json();
+
+          if (res.ok && data.success) {
+            form.querySelectorAll('input, select, textarea').forEach((el) => el.setAttribute('disabled', 'true'));
+            submitContainer?.classList.add('hidden');
+            statusSuccess?.classList.remove('hidden');
+            statusSuccess?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            if (errorTextElem && data.error) {
+              errorTextElem.textContent = data.error;
+            }
+            statusError?.classList.remove('hidden');
+            submitBtn?.removeAttribute('disabled');
+            submitSpinner?.classList.add('hidden');
+          }
+        } catch (err) {
+          statusError?.classList.remove('hidden');
+          submitBtn?.removeAttribute('disabled');
+          submitSpinner?.classList.add('hidden');
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initContactForm);
+    } else {
+      initContactForm();
+    }
+  })();
+</script>
+

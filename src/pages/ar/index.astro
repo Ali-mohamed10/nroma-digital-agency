@@ -1,0 +1,28 @@
+---
+/**
+ * Arabic Home Page — /ar/
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Hero from '../../components/home/Hero.astro';
+import AgencyIntro from '../../components/home/AgencyIntro.astro';
+import Services from '../../components/home/Services.astro';
+import SelectedWork from '../../components/home/SelectedWork.astro';
+import Clients from '../../components/home/Clients.astro';
+import Testimonials from '../../components/home/Testimonials.astro';
+import TennisBallScrollAnimation from '../../components/home/TennisBallScrollAnimation.astro';
+import { t } from '../../lib/i18n/index.js';
+
+const locale = 'ar';
+const title = t(locale, 'site.title');
+const description = t(locale, 'site.description');
+---
+
+<BaseLayout title={title} description={description}>
+  <Hero />
+  <AgencyIntro />
+  <Services />
+  <SelectedWork locale={locale} />
+  <Clients />
+  <Testimonials />
+  <TennisBallScrollAnimation />
+</BaseLayout>

@@ -1,0 +1,189 @@
+---
+/**
+ * BaseLayout.astro
+ *
+ * Root layout for all Nroma pages.
+ * Handles HTML structure, locale direction, theme initialization,
+ * fonts, SEO metadata, canonical/hreflang, Open Graph tags,
+ * Header, Footer, and single main landmark.
+ */
+import '../styles/index.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ScrollProgress from '../components/ui/ScrollProgress.astro';
+import BrandLogoAdminModal from '../components/branding/BrandLogoAdminModal.astro';
+import { getLocaleFromUrl, getDirection, t } from '../lib/i18n/index.js';
+import { getCanonicalUrl, getHreflangLinks, getOpenGraphMeta, getTwitterMeta, getStructuredData } from '../lib/seo/index.js';
+
+/**
+ * @typedef {Object} Props
+ * @property {string} title - Page title
+ * @property {string} description - Page meta description
+ * @property {string} [ogImage] - Open Graph image path
+ * @property {'website' | 'article'} [ogType='website']
+ * @property {boolean} [noindex=false]
+ * @property {boolean} [hasHeroHeader] - When true, hero starts under header without top padding
+ */
+interface Props {
+  title: string;
+  description: string;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  hasHeroHeader?: boolean;
+}
+
+const {
+  title,
+  description,
+  ogImage,
+  ogType = 'website',
+  noindex = false,
+  hasHeroHeader,
+} = Astro.props;
+
+const locale = getLocaleFromUrl(Astro.url);
+const dir = getDirection(locale);
+const pathname = Astro.url.pathname;
+
+// Automatically detect home page (which manages its own full-bleed under-navbar hero)
+const cleanPath = pathname.replace(/\/+$/, '') || '/';
+const isCleanPathHome = cleanPath === `/${locale}` || cleanPath === '/';
+const isUnderHeaderHero = hasHeroHeader !== undefined ? hasHeroHeader : isCleanPathHome;
+
+// SEO
+const canonical = getCanonicalUrl(pathname);
+const hreflangLinks = getHreflangLinks(pathname);
+const ogMeta = getOpenGraphMeta({ title, description, locale, pathname, ogImage, ogType });
+const twitterMeta = getTwitterMeta({ title, description, locale, pathname, ogImage });
+const structuredData = getStructuredData({ title, description, locale, pathname });
+
+// Accessibility
+const skipLabel = t(locale, 'a11y.skipToContent');
+---
+
+<!doctype html>
+<html lang={locale} dir={dir} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- Google Tag Manager -->
+    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-NNV645RH"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    <!-- End Google Tag Manager -->
+
+    <!-- Title & Description -->
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <!-- Canonical & Hreflang -->
+    <link rel="canonical" href={canonical} />
+    {hreflangLinks.map(({ rel, hreflang, href }) => (
+      <link rel={rel} hreflang={hreflang} href={href} />
+    ))}
+
+    <!-- Open Graph -->
+    {Object.entries(ogMeta).map(([property, content]) => (
+      <meta property={property} content={content} />
+    ))}
+
+    <!-- Twitter Card -->
+    {Object.entries(twitterMeta).map(([name, content]) => (
+      <meta name={name} content={content} />
+    ))}
+
+    <!-- JSON-LD Structured Data -->
+    {structuredData.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+    ))}
+
+    <!-- Favicon & App Icons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=4" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=4" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=4" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=4" />
+    <link rel="shortcut icon" href="/favicon.ico?v=4" />
+
+        <!-- Brand Fonts -->
+    <link rel="preload" href="/fonts/ae_Dimnah.ttf" as="font" type="font/ttf" crossorigin />
+    <!-- Fonts: Alexandria from Google Fonts (Arabic + Latin) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Theme initialization: prevent flash -->
+    <script is:inline>
+      (function() {
+        const stored = localStorage.getItem('nroma-theme') || localStorage.getItem('naroma-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored || (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      })();
+    </script>
+  </head>
+  <body class="flex flex-col min-h-screen">
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NNV645RH"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+
+    <!-- Scroll Progress Indicators (Horizontal Top Bar + Vertical Edge) -->
+    <ScrollProgress />
+
+    <!-- Skip to content link for accessibility -->
+    <a href="#main-content" class="skip-to-content">
+      {skipLabel}
+    </a>
+
+    <!-- Shared Header -->
+    <Header />
+
+    <!-- Single primary main landmark -->
+    <main
+      id="main-content"
+      class:list={[
+        'flex-1 w-full',
+        !isUnderHeaderHero && 'pt-18 sm:pt-20',
+      ]}
+    >
+      <slot />
+    </main>
+
+    <!-- Shared Footer -->
+    <Footer />
+
+    <!-- Global Brand Logo Modal (Mounted at root body level, safe from any container constraints) -->
+    <BrandLogoAdminModal locale={locale} />
+
+    <!-- Scroll reveal observer -->
+    <script is:inline>
+      (function() {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+        );
+
+        document.querySelectorAll('.fade-in-up').forEach((el) => observer.observe(el));
+      })();
+    </script>
+  </body>
+</html>

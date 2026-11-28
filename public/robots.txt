@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /dashboard/
+Disallow: /ar/dashboard/
+Disallow: /en/dashboard/
+Disallow: /api/
+Allow: /
+
+Sitemap: https://nroma.co/sitemap-index.xml

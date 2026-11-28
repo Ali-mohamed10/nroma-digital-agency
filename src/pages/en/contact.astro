@@ -1,0 +1,19 @@
+---
+/**
+ * English Contact Page — /en/contact/
+ *
+ * Official bilingual contact page with verified social channels,
+ * direct agency contact info, and server-side Resend form integration.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ContactSection from '../../components/contact/ContactSection.astro';
+import { t } from '../../lib/i18n/index.js';
+
+const locale = 'en';
+const title = `${t(locale, 'nav.contact')} — ${t(locale, 'site.title')}`;
+const description = 'Get in touch with Nroma Agency to build your brand identity, engineer high-impact marketing campaigns, and achieve extraordinary results.';
+---
+
+<BaseLayout title={title} description={description}>
+  <ContactSection locale={locale} />
+</BaseLayout>

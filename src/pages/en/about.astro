@@ -1,0 +1,33 @@
+---
+/**
+ * English About Page — /en/about/
+ *
+ * Modern, creative, and bold presentation of Naroma Agency.
+ * Features:
+ * - Interactive 3D Agency Magazine Flipbook (`AboutHero.astro`)
+ * - "Narrating Our Story" & Founder Profile (`AboutStory.astro`)
+ * - Reusable Case Study Modal
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AboutHero from '../../components/about/AboutHero.astro';
+import AboutStory from '../../components/about/AboutStory.astro';
+import CaseStudyModal from '../../components/home/CaseStudyModal.astro';
+import { t } from '../../lib/i18n/index.js';
+
+const locale = 'en';
+const title = t(locale, 'about.meta.title');
+const description = t(locale, 'about.meta.description');
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="relative selection:bg-primary/20 selection:text-primary">
+    <!-- 3D Interactive Magazine Hero -->
+    <AboutHero locale={locale} />
+
+    <!-- Story & Leadership Component -->
+    <AboutStory locale={locale} />
+  </div>
+
+  <!-- Reusable Case Study Modal -->
+  <CaseStudyModal locale={locale} />
+</BaseLayout>

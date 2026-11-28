@@ -1,0 +1,297 @@
+---
+/**
+ * CaseStudyCard.astro
+ *
+ * Reusable Nroma Case Study Card Component with 2-Column Split Layout:
+ * - Left (or Right in RTL): Compact, perfectly-proportioned 4:5 framed visual.
+ * - Right: Category, Year, Headline, Description, Metrics Grid,
+ *   3-Step Narrative (Challenge • Solution • Outcome), Scope Tags,
+ *   Direct Page CTA + Quick Modal Button.
+ *
+ * Can be used as:
+ * 1. An individual card in work archive pages (/ar/work and /en/work).
+ * 2. A slide inside a slider track (with isSlide={true}).
+ *
+ * Supports both full `project` object and individual granular props.
+ */
+import { t, localePath } from '../../lib/i18n/index.js';
+
+export interface Props {
+  project?: any;
+  locale?: 'ar' | 'en';
+  idx?: number;
+  isSlide?: boolean;
+  active?: boolean;
+  className?: string;
+  showModalTrigger?: boolean;
+
+  // Granular props (optional overrides)
+  slug?: string;
+  id?: string;
+  clientName?: string;
+  category?: string;
+  year?: string;
+  headline?: string;
+  description?: string;
+  problem?: string;
+  solution?: string;
+  result?: string;
+  metrics?: Array<{ value: string; label?: string; labelAr?: string; labelEn?: string }>;
+  services?: string[];
+  image?: string;
+  imageAlt?: string;
+  partnerBadge?: string;
+}
+
+const {
+  project,
+  locale = 'ar',
+  idx = 0,
+  isSlide = false,
+  active = false,
+  className = '',
+  showModalTrigger = true,
+  ...customProps
+} = Astro.props;
+
+const isAr = locale === 'ar';
+
+// Resolve data either from `project` object or from direct props
+const slug = customProps.slug || project?.slug || '';
+const id = customProps.id || project?.id || slug;
+const clientName = customProps.clientName || (isAr ? project?.clientNameAr : project?.clientNameEn) || '';
+const category = customProps.category || (isAr ? project?.categoryAr : project?.categoryEn) || '';
+const year = customProps.year || project?.year || '';
+const headline = customProps.headline || (isAr ? project?.headlineAr : project?.headlineEn) || '';
+const description = customProps.description || (isAr ? project?.descriptionAr : project?.descriptionEn) || '';
+const problem = customProps.problem || (isAr ? project?.problemAr : project?.problemEn) || '';
+const solution = customProps.solution || (isAr ? project?.solutionAr : project?.solutionEn) || '';
+const result = customProps.result || (isAr ? project?.resultAr : project?.resultEn) || '';
+const services: string[] = customProps.services || (isAr ? project?.servicesAr : project?.servicesEn) || [];
+const metrics: Array<{ value: string; label?: string; labelAr?: string; labelEn?: string }> =
+  customProps.metrics || project?.metrics || [];
+const image = customProps.image || project?.image || '';
+const imageAlt = customProps.imageAlt || (isAr ? project?.imageAltAr : project?.imageAltEn) || headline;
+
+const requestUrl = `${localePath(locale, 'request-case-study')}?project=${slug}`;
+---
+
+<article
+  class:list={[
+    'case-study-card relative w-full rounded-3xl bg-surface border border-border/80 shadow-xl overflow-hidden transition-all duration-300',
+    isSlide ? 'case-study-slide' : '',
+    isSlide ? (idx === 0 || active ? 'block' : 'hidden') : 'block',
+    className
+  ]}
+  data-index={idx}
+  data-project-id={id}
+  data-project-client-ar={project?.clientNameAr || customProps.clientName || clientName}
+  data-project-client-en={project?.clientNameEn || customProps.clientName || clientName}
+  data-project-category-ar={project?.categoryAr || customProps.category || category}
+  data-project-category-en={project?.categoryEn || customProps.category || category}
+  data-project-headline-ar={project?.headlineAr || customProps.headline || headline}
+  data-project-headline-en={project?.headlineEn || customProps.headline || headline}
+  data-project-description-ar={project?.descriptionAr || customProps.description || description}
+  data-project-description-en={project?.descriptionEn || customProps.description || description}
+  data-project-problem-ar={project?.problemAr || customProps.problem || problem}
+  data-project-problem-en={project?.problemEn || customProps.problem || problem}
+  data-project-solution-ar={project?.solutionAr || customProps.solution || solution}
+  data-project-solution-en={project?.solutionEn || customProps.solution || solution}
+  data-project-result-ar={project?.resultAr || customProps.result || result}
+  data-project-result-en={project?.resultEn || customProps.result || result}
+  data-project-year={year}
+  data-project-featured={String(project?.featured ?? true)}
+  data-project-image={image}
+  data-project-services-ar={Array.isArray(project?.servicesAr) ? project.servicesAr.join(', ') : (project?.servicesAr || '')}
+  data-project-services-en={Array.isArray(project?.servicesEn) ? project.servicesEn.join(', ') : (project?.servicesEn || '')}
+  data-project-metrics={JSON.stringify(metrics)}
+>
+  <!-- Admin Card Controls (Progressively revealed only for verified admins) -->
+  <div class="project-admin-actions hidden absolute top-4 end-4 z-20 items-center gap-1.5 p-1.5 rounded-xl bg-surface-elevated/95 border border-border shadow-lg backdrop-blur-md">
+    <button
+      type="button"
+      class="btn-edit-project p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+      title={isAr ? "تعديل دراسة الحالة" : "Edit Case Study"}
+      aria-label={isAr ? "تعديل دراسة الحالة" : "Edit Case Study"}
+      data-project-id={id}
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="btn-delete-project p-2 rounded-lg text-red-500 hover:bg-red-500/10 transition-colors cursor-pointer"
+      title={isAr ? "حذف دراسة الحالة" : "Delete Case Study"}
+      aria-label={isAr ? "حذف دراسة الحالة" : "Delete Case Study"}
+      data-project-id={id}
+      data-project-name={clientName}
+    >
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    </button>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-12 items-center">
+    
+    <!-- 1. Media Column (Smaller, perfectly proportioned, 100% full view) -->
+    <div class="lg:col-span-5 p-4 sm:p-5 lg:p-6 flex items-center justify-center bg-surface-elevated/40">
+      <div class="relative w-full max-w-[280px] sm:max-w-[320px] lg:max-w-[340px] aspect-[4/5] rounded-2xl overflow-hidden shadow-lg border border-border/80 bg-surface-elevated group">
+        <img
+          src={image}
+          alt={imageAlt}
+          width="1080"
+          height="1350"
+          loading={idx === 0 ? 'eager' : 'lazy'}
+          decoding="async"
+          class="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-500 ease-out"
+        />
+      </div>
+    </div>
+
+    <!-- 2. Narrative Column (Compact, punchy, fits viewport) -->
+    <div class="lg:col-span-7 p-5 sm:p-6 lg:p-7 flex flex-col justify-center">
+      <div>
+        <!-- Service Category & Year -->
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-xs font-bold text-primary tracking-wider uppercase">
+            {category}
+          </span>
+          {year && (
+            <>
+              <span class="text-border">•</span>
+              <span class="text-xs font-medium text-muted">
+                {year}
+              </span>
+            </>
+          )}
+        </div>
+
+        <!-- Standout Impact Headline -->
+        <h3 class="text-lg sm:text-xl lg:text-2xl font-bold font-heading text-foreground tracking-tight leading-snug mb-2">
+          {headline}
+        </h3>
+
+        <!-- Brief Overview Statement -->
+        {description && (
+          <p class="text-xs sm:text-sm text-muted leading-relaxed mb-3 line-clamp-2">
+            {description}
+          </p>
+        )}
+
+        <!-- Performance Metrics Grid -->
+        {metrics.length > 0 && (
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+            {metrics.map((m) => {
+              const label = m.label || (isAr ? m.labelAr : m.labelEn) || '';
+              return (
+                <div class="p-2 sm:p-2.5 rounded-xl bg-surface-elevated border border-border flex flex-col justify-between">
+                  <span class="block text-sm sm:text-base md:text-lg font-heading text-primary tracking-tight">
+                    {m.value}
+                  </span>
+                  {label && (
+                    <span class="block text-[10px] sm:text-[11px] text-muted font-normal leading-tight mt-0.5">
+                      {label}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <!-- 3-Step Narrative Box (المشكلة • الحل • النتيجة) -->
+        {(problem || solution || result) && (
+          <div class="p-3 sm:p-3.5 rounded-xl bg-surface-elevated border border-border/80 mb-3 space-y-2 text-xs leading-relaxed">
+            <!-- 1. The Challenge -->
+            {problem && (
+              <div class="flex flex-col sm:flex-row items-start gap-2">
+                <span class="px-2 py-0.5 rounded-md text-rose-500 font-bold text-[10px] sm:text-[11px] shrink-0 mt-0.5">
+                  {t(locale, 'home.work.problemLabel')}
+                </span>
+                <p class="text-muted leading-relaxed">{problem}</p>
+              </div>
+            )}
+
+            <!-- 2. Strategic Solution -->
+            {solution && (
+              <div class="flex flex-col sm:flex-row items-start gap-2 pt-1 border-t border-border/40">
+                <span class="px-2 py-0.5 rounded-md text-primary font-bold text-[10px] sm:text-[11px] shrink-0 mt-0.5">
+                  {t(locale, 'home.work.solutionLabel')}
+                </span>
+                <p class="text-foreground leading-relaxed">{solution}</p>
+              </div>
+            )}
+
+            <!-- 3. Measurable Outcome -->
+            {result && (
+              <div class="flex flex-col sm:flex-row items-start gap-2 pt-1 border-t border-border/40">
+                <span class="px-2 py-0.5 rounded-md text-emerald-500 font-bold text-[10px] sm:text-[11px] shrink-0 mt-0.5">
+                  {t(locale, 'home.work.resultLabel')}
+                </span>
+                <p class="text-foreground font-semibold leading-relaxed">{result}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        <!-- Scope Tags -->
+        {services.length > 0 && (
+          <div class="flex flex-wrap items-center gap-1.5 mb-3.5">
+            {services.map((svc) => (
+              <span class="px-2 py-0.5 rounded-md bg-surface-elevated text-muted text-[10px] sm:text-[11px] font-medium border border-border">
+                {svc}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <!-- Call to Action Buttons & Privacy Note -->
+      <div class="pt-2.5 border-t border-border/60 space-y-2">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Primary Button: Dedicated Full Case Study Request Page -->
+          <a
+            href={requestUrl}
+            class="group/btn whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-dark text-white font-semibold text-xs sm:text-sm transition-all duration-200 shadow-md hover:shadow-primary/30 cursor-pointer select-none"
+          >
+            <span>{t(locale, 'home.work.bookCall')}</span>
+            <svg
+              class="w-4 h-4 rtl:rotate-180 transform transition-transform duration-200 group-hover/btn:translate-x-1 rtl:group-hover/btn:-translate-x-1 shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.2"
+              aria-hidden="true"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </a>
+
+          <!-- Secondary Button: Quick 20-Second Modal Dialog (when applicable) -->
+          {showModalTrigger && (
+            <button
+              type="button"
+              data-open-case-modal
+              data-project-name={clientName}
+              data-project-id={id}
+              class="whitespace-nowrap shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-surface-elevated hover:bg-border/60 text-foreground border border-border text-xs sm:text-sm font-medium transition-all cursor-pointer select-none"
+            >
+              <svg class="w-3.5 h-3.5 text-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>{t(locale, 'home.work.quickRequest')}</span>
+            </button>
+          )}
+        </div>
+
+        <!-- Client Confidentiality Note -->
+        <p class="text-[10px] sm:text-[11px] text-muted leading-relaxed font-normal">
+          {t(locale, 'home.work.privateNotice')}
+        </p>
+      </div>
+
+    </div>
+
+  </div>
+</article>
